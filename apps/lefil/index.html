@@ -445,6 +445,12 @@
     pointer-events: none;
   }
   #dropOverlay[hidden] { display: none; }
+  .welcome-body {
+    display: grid;
+    gap: 10px;
+    font-size: 0.92rem;
+  }
+  .welcome-body p { margin: 0; }
   .field { margin-bottom: 12px; }
   .sugg {
     display: flex;
@@ -625,6 +631,7 @@
       <button class="btn-primary" id="addBtn">+ Ajouter un contact</button>
       <button id="importVcfBtn">Importer .vcf</button>
       <button id="importCsvBtn">LinkedIn .csv</button>
+      <button id="calBtn" title="Télécharger vos rappels et anniversaires pour votre app Calendrier">📅 Calendrier</button>
     </div>
     <details class="help">
       <summary>❓ Comment exporter mes contacts ?</summary>
@@ -644,6 +651,7 @@
   <footer class="app">
     <span>Vos données restent dans ce navigateur (rien n'est envoyé sur un serveur).</span>
     <span>
+      <button class="btn-quiet" id="aboutBtn">Installer l'app</button>
       <button class="btn-quiet" id="importJsonBtn">Importer une sauvegarde</button>
       <button class="btn-quiet" id="exportBtn">Exporter une sauvegarde</button>
     </span>
@@ -655,6 +663,30 @@
 <input type="file" id="fileJson" accept=".json,application/json" hidden>
 
 <div id="dropOverlay" hidden>Déposez votre fichier ici (.vcf, .csv ou sauvegarde .json)</div>
+
+<dialog id="welcomeDlg">
+  <form method="dialog">
+    <div class="dlg-body">
+      <h3>Bienvenue sur Le Fil 👋</h3>
+      <div class="welcome-body">
+        <p><strong>📞 L'app vous dit qui rappeler, et quand.</strong> Chaque contact a sa fréquence (tous les mois, tous les 3 mois…) — dès qu'elle est dépassée, la personne apparaît dans « À recontacter ».</p>
+        <p><strong>🔒 Vos données restent sur cet appareil.</strong> Pas de compte, pas de serveur : personne d'autre ne voit votre liste. Pensez au bouton « Exporter une sauvegarde » de temps en temps.</p>
+        <p><strong>🚀 Pour commencer :</strong> importez le carnet d'adresses de votre téléphone (fichier .vcf — le guide « Comment exporter mes contacts ? » est là pour ça), ou ajoutez simplement 2-3 personnes à la main.</p>
+      </div>
+      <details class="help">
+        <summary>📲 Installer l'app sur votre téléphone</summary>
+        <div class="help-body">
+          <p><strong>iPhone</strong> — Dans Safari : bouton Partager (le carré avec une flèche ↑, en bas) → faites défiler → « Sur l'écran d'accueil » → Ajouter.</p>
+          <p><strong>Android</strong> — Dans Chrome : menu ⋮ (en haut à droite) → « Installer l'application » (ou « Ajouter à l'écran d'accueil »).</p>
+          <p>L'icône « Fil » apparaît comme une vraie app, utilisable même sans connexion.</p>
+        </div>
+      </details>
+    </div>
+    <div class="dlg-acts">
+      <button type="submit" class="btn-primary" id="welcomeStart">C'est parti !</button>
+    </div>
+  </form>
+</dialog>
 
 <dialog id="editDlg">
   <form method="dialog" id="editForm">
@@ -905,6 +937,20 @@
     return Math.round((t - today) / DAY);
   }
 
+  function firstNameOf(c) {
+    return (c.name || '').trim().split(/\s+/)[0];
+  }
+  function draftMessage(c, bdToday) {
+    if (bdToday) return 'Joyeux anniversaire ' + firstNameOf(c) + ' ! 🎂';
+    return 'Salut ' + firstNameOf(c) + ' ! Ça fait un moment qu\u2019on ne s\u2019est pas parlé — comment vas-tu ?';
+  }
+  function smsHref(phone, text) {
+    var num = phone.replace(/[^+\d]/g, '');
+    // iOS uses '&' before body, Android uses '?'
+    var sep = /iPhone|iPad|iPod/i.test(navigator.userAgent) ? '&' : '?';
+    return 'sms:' + num + sep + 'body=' + encodeURIComponent(text);
+  }
+
   function normName(s) {
     return (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
   }
@@ -1102,8 +1148,9 @@
       var acts = '';
       if (c.phone) acts += '<a class="btn btn-primary" href="tel:' + esc(c.phone.replace(/[^+\d]/g, '')) + '">📞 Appeler</a>';
       var wa = waDigits(c.phone);
-      if (wa) acts += '<a class="btn btn-wa" href="https://wa.me/' + esc(wa) + '" target="_blank" rel="noopener" title="Ouvre la conversation WhatsApp — l’appel est à un tap de là">WhatsApp</a>';
-      if (c.phone) acts += '<a class="btn" href="sms:' + esc(c.phone.replace(/[^+\d]/g, '')) + '">SMS</a>';
+      var draft = draftMessage(c, o.bdToday);
+      if (wa) acts += '<a class="btn btn-wa" href="https://wa.me/' + esc(wa) + '?text=' + encodeURIComponent(draft) + '" target="_blank" rel="noopener" title="Ouvre WhatsApp avec un message prêt à envoyer (modifiable)">WhatsApp</a>';
+      if (c.phone) acts += '<a class="btn" href="' + esc(smsHref(c.phone, draft)) + '" title="Ouvre un SMS avec un message prêt à envoyer (modifiable)">SMS</a>';
       if (c.linkedin) acts += '<a class="btn" href="' + esc(c.linkedin) + '" target="_blank" rel="noopener">LinkedIn ↗</a>';
       acts += '<button data-act="done" data-id="' + esc(c.id) + '">✓ Contacté</button>';
       if (o.isLate) acts += '<button class="btn-quiet" data-act="snooze" data-id="' + esc(c.id) + '" title="Retirer de la liste pendant 7 jours">Reporter 7 j</button>';
@@ -1549,6 +1596,77 @@
     render();
   });
 
+  /* ---------- calendar export (.ics) ---------- */
+
+  function icsEscape(t) {
+    return String(t).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,');
+  }
+
+  function buildIcs() {
+    var pad2 = function (n) { return String(n).padStart(2, '0'); };
+    var ymd = function (d) { return d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()); };
+    var stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+    var lines = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//Le Fil//Rappels//FR',
+      'CALSCALE:GREGORIAN',
+      'X-WR-CALNAME:Le Fil — rappels'
+    ];
+    contacts.forEach(function (c) {
+      if (c.bday) {
+        var bd = nextBirthdayDays(c.bday);
+        lines.push(
+          'BEGIN:VEVENT',
+          'UID:lefil-bday-' + c.id + '@lefil',
+          'DTSTAMP:' + stamp,
+          'DTSTART;VALUE=DATE:' + ymd(new Date(Date.now() + bd * DAY)),
+          'RRULE:FREQ=YEARLY',
+          'SUMMARY:' + icsEscape('🎂 Anniversaire de ' + c.name),
+          'DESCRIPTION:' + icsEscape('Rappel Le Fil — un appel fera plaisir !'),
+          'BEGIN:VALARM',
+          'ACTION:DISPLAY',
+          'TRIGGER:PT9H',
+          'DESCRIPTION:' + icsEscape('Anniversaire de ' + c.name),
+          'END:VALARM',
+          'END:VEVENT'
+        );
+      }
+      if (c.lastContact) {
+        var info = overdueInfo(c);
+        var dueIn = Math.max(c.frequency - (info.days || 0), 1);
+        lines.push(
+          'BEGIN:VEVENT',
+          'UID:lefil-due-' + c.id + '@lefil',
+          'DTSTAMP:' + stamp,
+          'DTSTART;VALUE=DATE:' + ymd(new Date(Date.now() + dueIn * DAY)),
+          'RRULE:FREQ=DAILY;INTERVAL=' + c.frequency,
+          'SUMMARY:' + icsEscape('📞 Reprendre contact avec ' + c.name),
+          'DESCRIPTION:' + icsEscape((c.reminderReason ? 'Motif : ' + c.reminderReason + '. ' : '') + 'Rappel Le Fil (tous les ' + c.frequency + ' jours).'),
+          'BEGIN:VALARM',
+          'ACTION:DISPLAY',
+          'TRIGGER:PT9H',
+          'DESCRIPTION:' + icsEscape('Reprendre contact avec ' + c.name),
+          'END:VALARM',
+          'END:VEVENT'
+        );
+      }
+    });
+    lines.push('END:VCALENDAR');
+    return lines.join('\r\n');
+  }
+
+  $('calBtn').addEventListener('click', function () {
+    if (!contacts.length) { toast('Ajoutez d\u2019abord des contacts'); return; }
+    var blob = new Blob([buildIcs()], { type: 'text/calendar;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'lefil-rappels.ics';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    toast('Calendrier téléchargé — ouvrez le fichier pour l\u2019ajouter à votre app Calendrier');
+  });
+
   /* ---------- export backup ---------- */
 
   $('exportBtn').addEventListener('click', function () {
@@ -1560,6 +1678,23 @@
     URL.revokeObjectURL(a.href);
     toast('Sauvegarde téléchargée');
   });
+
+  /* ---------- welcome (first launch) ---------- */
+
+  var WELCOME_KEY = 'lefil.welcome.v1';
+  $('welcomeDlg').addEventListener('close', function () {
+    localStorage.setItem(WELCOME_KEY, '1');
+  });
+  $('aboutBtn').addEventListener('click', function () {
+    $('welcomeDlg').showModal();
+  });
+  if (!localStorage.getItem(WELCOME_KEY)) {
+    if (contacts.length) {
+      localStorage.setItem(WELCOME_KEY, '1');
+    } else {
+      $('welcomeDlg').showModal();
+    }
+  }
 
   render();
 })();
