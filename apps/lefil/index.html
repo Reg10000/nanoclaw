@@ -245,6 +245,12 @@
     margin-top: 2px;
     font-variant-numeric: tabular-nums;
   }
+  .card .hint {
+    font-size: 0.85rem;
+    margin-top: 6px;
+  }
+  .card .hint .k { color: var(--muted); }
+  .card .hint.reason { color: var(--accent); font-weight: 500; }
   .card .acts {
     display: flex;
     gap: 8px;
@@ -598,6 +604,14 @@
         <input id="fLast" type="date">
       </div>
       <div class="field">
+        <label for="fReason">Motif de rappel</label>
+        <input id="fReason" autocomplete="off" placeholder="Pourquoi reprendre contact ? (anniversaire, projet, nouvelles…)">
+      </div>
+      <div class="field">
+        <label for="fTopic">Sujet de la dernière discussion</label>
+        <input id="fTopic" autocomplete="off" placeholder="De quoi avez-vous parlé la dernière fois ?">
+      </div>
+      <div class="field">
         <label for="fNotes">Notes</label>
         <textarea id="fNotes" rows="2" placeholder="Sujets à évoquer, contexte…"></textarea>
       </div>
@@ -606,6 +620,26 @@
       <button type="button" class="btn-quiet danger" id="deleteBtn" hidden>Supprimer</button>
       <button type="button" class="btn-quiet" id="cancelEdit">Annuler</button>
       <button type="submit" class="btn-primary" id="saveBtn">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="doneDlg">
+  <form method="dialog" id="doneForm">
+    <div class="dlg-body">
+      <h3 id="doneTitle">Contact noté</h3>
+      <div class="field">
+        <label for="dTopic">De quoi avez-vous parlé ? (optionnel)</label>
+        <textarea id="dTopic" rows="2" placeholder="ex : son nouveau travail, les vacances, le projet X…"></textarea>
+      </div>
+      <div class="field">
+        <label for="dReason">Motif du prochain contact (optionnel)</label>
+        <input id="dReason" autocomplete="off" placeholder="ex : lui souhaiter son anniversaire, prendre des nouvelles du projet…">
+      </div>
+    </div>
+    <div class="dlg-acts">
+      <button type="button" class="btn-quiet" id="skipDone">Juste noter la date</button>
+      <button type="submit" class="btn-primary">Enregistrer</button>
     </div>
   </form>
 </dialog>
@@ -897,11 +931,15 @@
       if (c.linkedin) acts += '<a class="btn" href="' + esc(c.linkedin) + '" target="_blank" rel="noopener">LinkedIn ↗</a>';
       acts += '<button data-act="done" data-id="' + esc(c.id) + '">✓ Contacté</button>';
       acts += '<button class="btn-quiet" data-act="edit" data-id="' + esc(c.id) + '">Modifier</button>';
+      var hints = '';
+      if (c.lastTopic) hints += '<div class="hint"><span class="k">Dernière discussion :</span> ' + esc(c.lastTopic) + '</div>';
+      if (c.reminderReason) hints += '<div class="hint reason"><span class="k">Motif :</span> ' + esc(c.reminderReason) + '</div>';
       return '<div class="' + cardCls + '">' +
         '<div class="row1"><span class="name">' + esc(c.name) + catChip(c) + '</span>' +
         '<span class="badge ' + badgeCls + '">' + esc(badge) + '</span></div>' +
         '<div class="meta">' + esc(when) + ' · objectif : tous les ' + c.frequency + ' j' +
         (c.notes ? ' · ' + esc(c.notes) : '') + '</div>' +
+        hints +
         '<div class="acts">' + acts + '</div></div>';
     }).join('');
 
@@ -919,6 +957,7 @@
       var sub = [];
       if (c.phone) sub.push(c.phone);
       if (info.days !== null) sub.push('contacté ' + frDays(info.days));
+      if (c.reminderReason) sub.push('motif : ' + c.reminderReason);
       return '<div class="contact-line">' +
         '<div class="who"><div class="nm">' + esc(c.name) + catChip(c) + ' ' + status + '</div>' +
         '<div class="sub">' + esc(sub.join(' · ') || '—') + '</div></div>' +
@@ -950,14 +989,37 @@
     return contacts.find(function (c) { return c.id === id; });
   }
 
+  var doneTargetId = null;
   function markDone(id) {
     var c = findContact(id);
     if (!c) return;
+    doneTargetId = id;
+    $('doneTitle').textContent = 'Contacté : ' + c.name;
+    $('dTopic').value = '';
+    $('dReason').value = c.reminderReason || '';
+    $('doneDlg').showModal();
+    $('dTopic').focus();
+  }
+
+  function applyDone(withDetails) {
+    var c = findContact(doneTargetId);
+    if (!c) return;
     c.lastContact = todayISO();
+    if (withDetails) {
+      var topic = $('dTopic').value.trim();
+      if (topic) c.lastTopic = topic;
+      c.reminderReason = $('dReason').value.trim();
+    }
     save();
     render();
     toast('Contact avec ' + c.name + ' noté — à dans ' + c.frequency + ' jours !');
   }
+
+  $('doneForm').addEventListener('submit', function () { applyDone(true); });
+  $('skipDone').addEventListener('click', function () {
+    applyDone(false);
+    $('doneDlg').close();
+  });
 
   document.addEventListener('click', function (e) {
     var f = e.target.closest('.fchip[data-filter]');
@@ -999,6 +1061,8 @@
     $('fCat').value = c ? (c.category || '') : '';
     $('fFreq').value = c ? String(c.frequency) : '30';
     $('fLast').value = c ? (c.lastContact || '') : todayISO();
+    $('fReason').value = c ? (c.reminderReason || '') : '';
+    $('fTopic').value = c ? (c.lastTopic || '') : '';
     $('fNotes').value = c ? (c.notes || '') : '';
     $('editDlg').showModal();
     $('fName').focus();
@@ -1013,6 +1077,8 @@
       category: $('fCat').value,
       frequency: parseInt($('fFreq').value, 10),
       lastContact: $('fLast').value || todayISO(),
+      reminderReason: $('fReason').value.trim(),
+      lastTopic: $('fTopic').value.trim(),
       notes: $('fNotes').value.trim()
     };
     if (!data.name) return;
@@ -1148,11 +1214,11 @@
 
   $('emptyDemo').addEventListener('click', function () {
     contacts = [
-      { id: uid(), name: 'Marie Dupont', phone: '+33 6 12 34 56 78', email: 'marie@example.com', linkedin: 'https://www.linkedin.com/in/mariedupont', notes: 'Cousine — anniversaire en mars', category: 'famille', frequency: 30, lastContact: isoDaysAgo(40) },
-      { id: uid(), name: 'Paul Martin', phone: '+33 6 98 76 54 32', email: '', linkedin: '', notes: 'Ami de fac', category: 'ami', frequency: 90, lastContact: isoDaysAgo(150) },
-      { id: uid(), name: 'Sophie Bernard', phone: '+33 7 11 22 33 44', email: 'sophie.b@example.com', linkedin: 'https://www.linkedin.com/in/sophiebernard', notes: 'Ex-collègue — Directrice produit', category: 'pro', frequency: 180, lastContact: isoDaysAgo(95) },
+      { id: uid(), name: 'Marie Dupont', phone: '+33 6 12 34 56 78', email: 'marie@example.com', linkedin: 'https://www.linkedin.com/in/mariedupont', notes: 'Cousine — anniversaire en mars', category: 'famille', frequency: 30, lastContact: isoDaysAgo(40), lastTopic: 'Les préparatifs de Noël en famille', reminderReason: 'Lui souhaiter son anniversaire (15 mars)' },
+      { id: uid(), name: 'Paul Martin', phone: '+33 6 98 76 54 32', email: '', linkedin: '', notes: 'Ami de fac', category: 'ami', frequency: 90, lastContact: isoDaysAgo(150), lastTopic: 'Son déménagement à Lyon', reminderReason: 'Savoir comment se passe le nouveau travail' },
+      { id: uid(), name: 'Sophie Bernard', phone: '+33 7 11 22 33 44', email: 'sophie.b@example.com', linkedin: 'https://www.linkedin.com/in/sophiebernard', notes: 'Ex-collègue — Directrice produit', category: 'pro', frequency: 180, lastContact: isoDaysAgo(95), reminderReason: 'Lui présenter mon nouveau projet' },
       { id: uid(), name: 'Karim Haddad', phone: '+33 6 55 44 33 22', email: '', linkedin: '', notes: '', category: 'ami', frequency: 60, lastContact: isoDaysAgo(12) },
-      { id: uid(), name: 'Claire Rousseau', phone: '', email: 'claire@example.com', linkedin: 'https://www.linkedin.com/in/clairerousseau', notes: 'Mentor', category: 'reseau', frequency: 90, lastContact: isoDaysAgo(30) },
+      { id: uid(), name: 'Claire Rousseau', phone: '', email: 'claire@example.com', linkedin: 'https://www.linkedin.com/in/clairerousseau', notes: 'Mentor', category: 'reseau', frequency: 90, lastContact: isoDaysAgo(30), lastTopic: 'Ses conseils pour la suite de ma carrière' },
       { id: uid(), name: 'Antoine Lefevre', phone: '+33 6 10 20 30 40', email: '', linkedin: '', notes: 'Voisin devenu ami', category: 'ami', frequency: 30, lastContact: isoDaysAgo(8) }
     ];
     isDemo = true;
