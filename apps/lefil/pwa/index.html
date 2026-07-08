@@ -411,6 +411,55 @@
     font-size: 1.3rem;
     margin: 0 0 14px;
   }
+  .search {
+    width: 100%;
+    font: inherit;
+    font-size: 0.92rem;
+    padding: 9px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    margin: 10px 0 12px;
+  }
+  .help {
+    margin: 16px 0 4px;
+    font-size: 0.9rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 10px 14px;
+    text-align: left;
+  }
+  .help summary {
+    cursor: pointer;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .help-body {
+    margin-top: 10px;
+    color: var(--muted);
+    display: grid;
+    gap: 8px;
+  }
+  .help-body p { margin: 0; }
+  .help-body strong { color: var(--ink); }
+  .help-body .warn-abbu { color: var(--warn); }
+  #dropOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: color-mix(in srgb, var(--accent) 12%, var(--bg));
+    border: 3px dashed var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: var(--accent);
+    pointer-events: none;
+  }
+  #dropOverlay[hidden] { display: none; }
   .field { margin-bottom: 12px; }
   .sugg {
     display: flex;
@@ -562,11 +611,27 @@
       <button class="btn-primary" id="emptyImportVcf">Importer mes contacts (.vcf)</button>
       <button id="emptyDemo">Voir un exemple</button>
     </div>
+    <details class="help">
+      <summary>❓ Comment exporter mes contacts ?</summary>
+      <div class="help-body">
+        <p><strong>iPhone</strong> — App Contacts → « Listes » → gardez le doigt appuyé sur une liste → « Exporter ». Ou depuis un ordinateur : icloud.com/contacts → tout sélectionner → ⚙️ → « Exporter vCard ».</p>
+        <p><strong>Android</strong> — App Contacts → menu ⋮ (ou Paramètres) → « Exporter » → fichier .vcf.</p>
+        <p><strong>Google Contacts</strong> — contacts.google.com → « Exporter » (menu de gauche) → format vCard.</p>
+        <p><strong>Mac</strong> — App Contacts → sélectionnez les fiches (⌘A pour tout) → menu Fichier → Exporter → « Exporter vCard… ». <span class="warn-abbu">⚠️ Pas « Exporter l'archive de Contacts » : le fichier .abbu ne fonctionne pas ici.</span></p>
+        <p><strong>LinkedIn</strong> — Préférences et confidentialité → « Confidentialité des données » → « Obtenir une copie de vos données » → cochez « Relations » → un fichier CSV arrive par e-mail.</p>
+        <p>Vous pouvez aussi <strong>glisser-déposer</strong> le fichier n'importe où sur cette page.</p>
+      </div>
+    </details>
   </div>
 
   <section id="overdueSection" hidden>
     <h2 class="section">À recontacter <span class="count" id="overdueCount"></span></h2>
     <div id="overdueList"></div>
+  </section>
+
+  <section id="soonSection" hidden>
+    <h2 class="section">Bientôt <span class="count" id="soonCount"></span></h2>
+    <div class="listbox" id="soonList"></div>
   </section>
 
   <section id="allSection" hidden>
@@ -576,17 +641,35 @@
       <button id="importVcfBtn">Importer .vcf</button>
       <button id="importCsvBtn">LinkedIn .csv</button>
     </div>
+    <details class="help">
+      <summary>❓ Comment exporter mes contacts ?</summary>
+      <div class="help-body">
+        <p><strong>iPhone</strong> — App Contacts → « Listes » → gardez le doigt appuyé sur une liste → « Exporter ». Ou depuis un ordinateur : icloud.com/contacts → tout sélectionner → ⚙️ → « Exporter vCard ».</p>
+        <p><strong>Android</strong> — App Contacts → menu ⋮ (ou Paramètres) → « Exporter » → fichier .vcf.</p>
+        <p><strong>Google Contacts</strong> — contacts.google.com → « Exporter » (menu de gauche) → format vCard.</p>
+        <p><strong>Mac</strong> — App Contacts → sélectionnez les fiches (⌘A pour tout) → menu Fichier → Exporter → « Exporter vCard… ». <span class="warn-abbu">⚠️ Pas « Exporter l'archive de Contacts » : le fichier .abbu ne fonctionne pas ici.</span></p>
+        <p><strong>LinkedIn</strong> — Préférences et confidentialité → « Confidentialité des données » → « Obtenir une copie de vos données » → cochez « Relations » → un fichier CSV arrive par e-mail.</p>
+        <p>Vous pouvez aussi <strong>glisser-déposer</strong> le fichier n'importe où sur cette page.</p>
+      </div>
+    </details>
+    <input id="searchAll" class="search" type="search" placeholder="Rechercher un contact (nom ou numéro)…" aria-label="Rechercher un contact">
     <div class="listbox" id="allList"></div>
   </section>
 
   <footer class="app">
     <span>Vos données restent dans ce navigateur (rien n'est envoyé sur un serveur).</span>
-    <button class="btn-quiet" id="exportBtn">Exporter une sauvegarde</button>
+    <span>
+      <button class="btn-quiet" id="importJsonBtn">Importer une sauvegarde</button>
+      <button class="btn-quiet" id="exportBtn">Exporter une sauvegarde</button>
+    </span>
   </footer>
 </div>
 
 <input type="file" id="fileVcf" accept=".vcf,.vcard,text/vcard" hidden>
 <input type="file" id="fileCsv" accept=".csv,text/csv" hidden>
+<input type="file" id="fileJson" accept=".json,application/json" hidden>
+
+<div id="dropOverlay" hidden>Déposez votre fichier ici (.vcf, .csv ou sauvegarde .json)</div>
 
 <dialog id="editDlg">
   <form method="dialog" id="editForm">
@@ -633,9 +716,15 @@
           </select>
         </div>
       </div>
-      <div class="field">
-        <label for="fLast">Dernier contact</label>
-        <input id="fLast" type="date">
+      <div class="field-grid">
+        <div class="field">
+          <label for="fLast">Dernier contact</label>
+          <input id="fLast" type="date">
+        </div>
+        <div class="field">
+          <label for="fBday">Anniversaire (JJ/MM)</label>
+          <input id="fBday" autocomplete="off" placeholder="ex : 15/03" inputmode="numeric">
+        </div>
       </div>
       <div class="field">
         <label for="fReason">Motif de rappel</label>
@@ -701,6 +790,7 @@
       <span id="importSummary"></span>
       <button type="button" class="btn-quiet" id="toggleAll">Tout décocher</button>
     </div>
+    <input id="importSearch" class="search" type="search" placeholder="Filtrer par nom…" aria-label="Filtrer les contacts trouvés">
     <div class="import-list" id="importList"></div>
     <div class="field">
       <label for="importFreq">Fréquence appliquée aux contacts cochés</label>
@@ -754,6 +844,8 @@
   var editingId = null;
   var pendingImport = [];
   var catFilter = 'all';
+  var allQuery = '';
+  var CAT_FREQ = { famille: 30, ami: 90, pro: 180, reseau: 180 };
 
   function uid() {
     return (window.crypto && crypto.randomUUID)
@@ -799,6 +891,35 @@
     return ' <span class="chip-cat ' + cat.cls + '">' + cat.label + '</span>';
   }
 
+  // Birthdays are stored as "MM-DD" (year optional in sources, never kept).
+  function parseBdayValue(v) {
+    var t = (v || '').trim(), m;
+    if ((m = t.match(/^(\d{4})-(\d{2})-(\d{2})/))) return m[2] + '-' + m[3];
+    if ((m = t.match(/^(\d{4})(\d{2})(\d{2})$/))) return m[2] + '-' + m[3];
+    if ((m = t.match(/^--(\d{2})-?(\d{2})$/))) return m[1] + '-' + m[2];
+    return '';
+  }
+  function bdayFromInput(v) {
+    var m = (v || '').trim().match(/^(\d{1,2})[\/.](\d{1,2})(?:[\/.]\d{2,4})?$/);
+    if (!m) return '';
+    var d = parseInt(m[1], 10), mo = parseInt(m[2], 10);
+    if (mo < 1 || mo > 12 || d < 1 || d > 31) return '';
+    return String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+  }
+  function frBday(bday) {
+    return bday ? bday.slice(3, 5) + '/' + bday.slice(0, 2) : '';
+  }
+  function nextBirthdayDays(bday) {
+    if (!bday) return null;
+    var mo = parseInt(bday.slice(0, 2), 10), d = parseInt(bday.slice(3, 5), 10);
+    if (!mo || !d) return null;
+    var now = new Date();
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
+    var t = new Date(now.getFullYear(), mo - 1, d, 12);
+    if (t < today) t = new Date(now.getFullYear() + 1, mo - 1, d, 12);
+    return Math.round((t - today) / DAY);
+  }
+
   function normName(s) {
     return (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
   }
@@ -820,7 +941,7 @@
     unfolded.forEach(function (line) {
       var t = line.trim();
       if (!t) return;
-      if (/^BEGIN:VCARD$/i.test(t)) { cur = { name: '', phone: '', email: '' }; return; }
+      if (/^BEGIN:VCARD$/i.test(t)) { cur = { name: '', phone: '', email: '', bday: '' }; return; }
       if (/^END:VCARD$/i.test(t)) {
         if (cur && (cur.name || cur.phone || cur.email)) out.push(cur);
         cur = null;
@@ -841,6 +962,7 @@
       }
       else if (key === 'TEL' && !cur.phone) cur.phone = value.trim();
       else if (key === 'EMAIL' && !cur.email) cur.email = value.trim();
+      else if (key === 'BDAY' && !cur.bday) cur.bday = parseBdayValue(value);
     });
     return out;
   }
@@ -948,13 +1070,28 @@
     });
 
     var overdue = [];
+    var soon = [];
     var fine = 0;
+    var today = todayISO();
     visible.forEach(function (c) {
       var info = overdueInfo(c);
-      if (info.late) overdue.push({ c: c, info: info });
+      var bd = nextBirthdayDays(c.bday);
+      var snoozed = !!(c.snoozeUntil && c.snoozeUntil > today);
+      var isLate = info.late && !snoozed;
+      var bdToday = bd === 0;
+      if (isLate || bdToday) overdue.push({ c: c, info: info, isLate: isLate, bdToday: bdToday });
       else fine++;
+      if (bd !== null && bd >= 1 && bd <= 7) {
+        soon.push({ c: c, kind: 'bday', days: bd });
+      } else if (!isLate && !snoozed && info.days !== null) {
+        var left = c.frequency - info.days;
+        if (left >= 1 && left <= 7) soon.push({ c: c, kind: 'due', days: left });
+      }
     });
-    overdue.sort(function (a, b) { return (b.info.over || 9999) - (a.info.over || 9999); });
+    overdue.sort(function (a, b) {
+      return ((b.bdToday ? 1 : 0) - (a.bdToday ? 1 : 0)) || ((b.info.over || 9999) - (a.info.over || 9999));
+    });
+    soon.sort(function (a, b) { return a.days - b.days; });
 
     $('tileOverdue').textContent = overdue.length;
     $('tileOverdue').className = 'num ' + (overdue.length > 0 ? 'alert' : 'good');
@@ -973,30 +1110,57 @@
         ? 'à contacter'
         : '+' + info.over + ' j de retard';
       var badgeCls = info.level === 2 ? 'late2' : 'late';
-      var cardCls = info.level === 2 ? 'card overdue overdue2' : 'card overdue';
+      var cardCls = info.level === 2 && o.isLate ? 'card overdue overdue2' : 'card overdue';
+      var badges = '';
+      if (o.bdToday) badges += '<span class="badge fine">🎂 anniversaire aujourd’hui !</span> ';
+      if (o.isLate) badges += '<span class="badge ' + badgeCls + '">' + esc(badge) + '</span>';
       var acts = '';
       if (c.phone) acts += '<a class="btn btn-primary" href="tel:' + esc(c.phone.replace(/[^+\d]/g, '')) + '">📞 Appeler</a>';
       var wa = waDigits(c.phone);
       if (wa) acts += '<a class="btn btn-wa" href="https://wa.me/' + esc(wa) + '" target="_blank" rel="noopener" title="Ouvre la conversation WhatsApp — l’appel est à un tap de là">WhatsApp</a>';
+      if (c.phone) acts += '<a class="btn" href="sms:' + esc(c.phone.replace(/[^+\d]/g, '')) + '">SMS</a>';
       if (c.linkedin) acts += '<a class="btn" href="' + esc(c.linkedin) + '" target="_blank" rel="noopener">LinkedIn ↗</a>';
       acts += '<button data-act="done" data-id="' + esc(c.id) + '">✓ Contacté</button>';
+      if (o.isLate) acts += '<button class="btn-quiet" data-act="snooze" data-id="' + esc(c.id) + '" title="Retirer de la liste pendant 7 jours">Reporter 7 j</button>';
       acts += '<button class="btn-quiet" data-act="edit" data-id="' + esc(c.id) + '">Modifier</button>';
       var hints = '';
       if (c.lastTopic) hints += '<div class="hint"><span class="k">Dernière discussion :</span> ' + esc(c.lastTopic) + '</div>';
       if (c.reminderReason) hints += '<div class="hint reason"><span class="k">Motif :</span> ' + esc(c.reminderReason) + '</div>';
       return '<div class="' + cardCls + '">' +
         '<div class="row1"><span class="name">' + esc(c.name) + catChip(c) + '</span>' +
-        '<span class="badge ' + badgeCls + '">' + esc(badge) + '</span></div>' +
+        '<span>' + badges + '</span></div>' +
         '<div class="meta">' + esc(when) + ' · objectif : tous les ' + c.frequency + ' j' +
         (c.notes ? ' · ' + esc(c.notes) : '') + '</div>' +
         hints +
         '<div class="acts">' + acts + '</div></div>';
     }).join('');
 
-    var sorted = visible.slice().sort(function (a, b) {
+    $('soonSection').hidden = soon.length === 0;
+    $('soonCount').textContent = soon.length ? '· ' + soon.length : '';
+    $('soonList').innerHTML = soon.map(function (o) {
+      var c = o.c;
+      var badge = o.kind === 'bday'
+        ? '🎂 dans ' + o.days + ' j'
+        : 'échéance dans ' + o.days + ' j';
+      var sub = [c.phone, c.reminderReason].filter(Boolean).join(' · ');
+      return '<div class="contact-line">' +
+        '<div class="who"><div class="nm">' + esc(c.name) + catChip(c) + '</div>' +
+        (sub ? '<div class="sub">' + esc(sub) + '</div>' : '') + '</div>' +
+        '<span class="badge fine">' + esc(badge) + '</span>' +
+        '<button class="btn-quiet" data-act="edit" data-id="' + esc(c.id) + '">Modifier</button>' +
+        '</div>';
+    }).join('');
+
+    var q = normName(allQuery);
+    var listed = visible.filter(function (c) {
+      return !q ||
+        normName(c.name).indexOf(q) !== -1 ||
+        (c.phone || '').replace(/\s+/g, '').indexOf(allQuery.replace(/\s+/g, '')) !== -1;
+    });
+    var sorted = listed.slice().sort(function (a, b) {
       return normName(a.name).localeCompare(normName(b.name), 'fr');
     });
-    $('allCount').textContent = '· ' + visible.length;
+    $('allCount').textContent = '· ' + listed.length;
     $('allList').innerHTML = sorted.map(function (c) {
       var info = overdueInfo(c);
       var status = !info.late
@@ -1007,6 +1171,8 @@
       var sub = [];
       if (c.phone) sub.push(c.phone);
       if (info.days !== null) sub.push('contacté ' + frDays(info.days));
+      if (c.bday) sub.push('🎂 ' + frBday(c.bday));
+      if (c.snoozeUntil && c.snoozeUntil > todayISO()) sub.push('reporté');
       if (c.reminderReason) sub.push('motif : ' + c.reminderReason);
       return '<div class="contact-line">' +
         '<div class="who"><div class="nm">' + esc(c.name) + catChip(c) + ' ' + status + '</div>' +
@@ -1039,6 +1205,18 @@
     return contacts.find(function (c) { return c.id === id; });
   }
 
+  function snoozeContact(id) {
+    var c = findContact(id);
+    if (!c) return;
+    var d = new Date(Date.now() + 7 * DAY);
+    c.snoozeUntil = d.getFullYear() + '-' +
+      String(d.getMonth() + 1).padStart(2, '0') + '-' +
+      String(d.getDate()).padStart(2, '0');
+    save();
+    render();
+    toast(c.name + ' : on en reparle dans une semaine');
+  }
+
   var doneTargetId = null;
   function markDone(id) {
     var c = findContact(id);
@@ -1055,6 +1233,7 @@
     var c = findContact(doneTargetId);
     if (!c) return;
     c.lastContact = todayISO();
+    delete c.snoozeUntil;
     if (withDetails) {
       var topic = $('dTopic').value.trim();
       if (topic) c.lastTopic = topic;
@@ -1093,6 +1272,7 @@
     var id = el.getAttribute('data-id');
     if (act === 'done') markDone(id);
     else if (act === 'edit') openEdit(id);
+    else if (act === 'snooze') snoozeContact(id);
   });
 
   document.addEventListener('change', function (e) {
@@ -1120,6 +1300,7 @@
     $('fCat').value = c ? (c.category || '') : '';
     $('fFreq').value = c ? String(c.frequency) : '30';
     $('fLast').value = c ? (c.lastContact || '') : todayISO();
+    $('fBday').value = c && c.bday ? frBday(c.bday) : '';
     $('fReason').value = c ? (c.reminderReason || '') : '';
     $('fTopic').value = c ? (c.lastTopic || '') : '';
     $('fNotes').value = c ? (c.notes || '') : '';
@@ -1136,6 +1317,7 @@
       category: $('fCat').value,
       frequency: parseInt($('fFreq').value, 10),
       lastContact: $('fLast').value || todayISO(),
+      bday: bdayFromInput($('fBday').value),
       reminderReason: $('fReason').value.trim(),
       lastTopic: $('fTopic').value.trim(),
       notes: $('fNotes').value.trim()
@@ -1166,6 +1348,17 @@
     toast('Contact supprimé');
   });
   $('addBtn').addEventListener('click', function () { openEdit(null); });
+  $('fCat').addEventListener('change', function () {
+    if (CAT_FREQ[this.value]) $('fFreq').value = String(CAT_FREQ[this.value]);
+  });
+  $('importCat').addEventListener('change', function () {
+    if (CAT_FREQ[this.value]) $('importFreq').value = String(CAT_FREQ[this.value]);
+  });
+
+  $('searchAll').addEventListener('input', function () {
+    allQuery = this.value;
+    render();
+  });
 
   /* ---------- import flow ---------- */
 
@@ -1189,6 +1382,7 @@
         '<span><strong>' + esc(p.item.name) + '</strong>' + (p.dup ? ' <em>(déjà suivi)</em>' : '') +
         (d ? '<div class="d">' + esc(d) + '</div>' : '') + '</span></label>';
     }).join('');
+    $('importSearch').value = '';
     $('importDlg').showModal();
   }
 
@@ -1199,13 +1393,26 @@
   });
 
   $('toggleAll').addEventListener('click', function () {
-    var anyChecked = pendingImport.some(function (p) { return p.checked; });
-    pendingImport.forEach(function (p) { if (!p.dup) p.checked = !anyChecked; });
-    $('importList').querySelectorAll('input[data-imp]').forEach(function (cb) {
+    var boxes = Array.prototype.filter.call(
+      $('importList').querySelectorAll('input[data-imp]'),
+      function (cb) { return !cb.disabled && cb.closest('.import-item').style.display !== 'none'; }
+    );
+    var anyChecked = boxes.some(function (cb) { return cb.checked; });
+    boxes.forEach(function (cb) {
       var p = pendingImport[parseInt(cb.getAttribute('data-imp'), 10)];
-      cb.checked = p.checked;
+      p.checked = !anyChecked;
+      cb.checked = !anyChecked;
     });
     this.textContent = anyChecked ? 'Tout cocher' : 'Tout décocher';
+  });
+
+  $('importSearch').addEventListener('input', function () {
+    var q = normName(this.value);
+    $('importList').querySelectorAll('.import-item').forEach(function (el) {
+      var cb = el.querySelector('input[data-imp]');
+      var p = pendingImport[parseInt(cb.getAttribute('data-imp'), 10)];
+      el.style.display = (!q || normName(p.item.name).indexOf(q) !== -1) ? '' : 'none';
+    });
   });
 
   $('confirmImport').addEventListener('click', function () {
@@ -1221,6 +1428,7 @@
         email: p.item.email || '',
         linkedin: p.item.linkedin || '',
         notes: p.item.notes || '',
+        bday: p.item.bday || '',
         category: cat,
         frequency: freq,
         lastContact: todayISO()
@@ -1234,35 +1442,96 @@
   });
   $('cancelImport').addEventListener('click', function () { $('importDlg').close(); });
 
-  function readFile(input, handler) {
-    var f = input.files && input.files[0];
-    if (!f) return;
-    var reader = new FileReader();
-    reader.onload = function () { handler(String(reader.result)); };
-    reader.readAsText(f);
-    input.value = '';
+  function importBackupText(text) {
+    var arr;
+    try { arr = JSON.parse(text); } catch (e) { toast('Fichier de sauvegarde illisible'); return; }
+    if (!Array.isArray(arr) || !arr.every(function (x) { return x && typeof x.name === 'string'; })) {
+      toast('Ce fichier n’est pas une sauvegarde Le Fil');
+      return;
+    }
+    if (contacts.length &&
+        !confirm('Remplacer vos ' + contacts.length + ' contact(s) actuel(s) par les ' + arr.length + ' de la sauvegarde ?')) {
+      return;
+    }
+    contacts = arr.map(function (x) {
+      x.id = x.id || uid();
+      x.frequency = parseInt(x.frequency, 10) || 90;
+      return x;
+    });
+    isDemo = false;
+    localStorage.removeItem(DEMO_KEY);
+    save();
+    render();
+    toast(contacts.length + ' contact(s) restauré(s)');
   }
 
-  $('fileVcf').addEventListener('change', function () {
-    readFile(this, function (text) {
-      openImportReview(parseVcf(text), 'Carnet d’adresses (.vcf)');
-    });
-  });
-  $('fileCsv').addEventListener('change', function () {
-    readFile(this, function (text) {
-      var items = parseLinkedinCsv(text);
-      if (!items.length) { toast('Format non reconnu — utilisez l’export "Connections" de LinkedIn'); return; }
-      openImportReview(items, 'Connexions LinkedIn (.csv)');
-    });
-  });
+  function handleFile(f) {
+    var name = (f.name || '').toLowerCase();
+    var reader = new FileReader();
+    reader.onload = function () {
+      var text = String(reader.result);
+      if (name.slice(-4) === '.vcf' || name.slice(-6) === '.vcard') {
+        openImportReview(parseVcf(text), 'Carnet d’adresses (.vcf)');
+      } else if (name.slice(-4) === '.csv') {
+        var items = parseLinkedinCsv(text);
+        if (!items.length) { toast('Format non reconnu — utilisez l’export "Connections" de LinkedIn'); return; }
+        openImportReview(items, 'Connexions LinkedIn (.csv)');
+      } else if (name.slice(-5) === '.json') {
+        importBackupText(text);
+      } else if (name.indexOf('.abbu') !== -1) {
+        toast('Fichier .abbu (archive Apple) non lisible — dans Contacts sur Mac : Fichier → Exporter → Exporter vCard…');
+      } else {
+        toast('Fichier non reconnu : .vcf, .csv LinkedIn ou sauvegarde .json');
+      }
+    };
+    reader.readAsText(f);
+  }
+
+  function onPick(input) {
+    if (input.files && input.files[0]) handleFile(input.files[0]);
+    input.value = '';
+  }
+  $('fileVcf').addEventListener('change', function () { onPick(this); });
+  $('fileCsv').addEventListener('change', function () { onPick(this); });
+  $('fileJson').addEventListener('change', function () { onPick(this); });
 
   function pickVcf() { $('fileVcf').click(); }
   function pickCsv() { $('fileCsv').click(); }
   $('importVcfBtn').addEventListener('click', pickVcf);
   $('emptyImportVcf').addEventListener('click', pickVcf);
   $('importCsvBtn').addEventListener('click', pickCsv);
+  $('importJsonBtn').addEventListener('click', function () { $('fileJson').click(); });
+
+  // Drag & drop anywhere on the page
+  var dragDepth = 0;
+  function dragHasFiles(e) {
+    var types = e.dataTransfer && e.dataTransfer.types;
+    return types && Array.prototype.indexOf.call(types, 'Files') !== -1;
+  }
+  window.addEventListener('dragenter', function (e) {
+    if (!dragHasFiles(e)) return;
+    dragDepth++;
+    $('dropOverlay').hidden = false;
+  });
+  window.addEventListener('dragleave', function () {
+    if (dragDepth > 0) dragDepth--;
+    if (!dragDepth) $('dropOverlay').hidden = true;
+  });
+  window.addEventListener('dragover', function (e) { e.preventDefault(); });
+  window.addEventListener('drop', function (e) {
+    e.preventDefault();
+    dragDepth = 0;
+    $('dropOverlay').hidden = true;
+    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) handleFile(f);
+  });
 
   /* ---------- demo data ---------- */
+
+  function mmddInDays(n) {
+    var d = new Date(Date.now() + n * DAY);
+    return String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
 
   function isoDaysAgo(n) {
     var d = new Date(Date.now() - n * DAY);
@@ -1273,12 +1542,12 @@
 
   $('emptyDemo').addEventListener('click', function () {
     contacts = [
-      { id: uid(), name: 'Marie Dupont', phone: '+33 6 12 34 56 78', email: 'marie@example.com', linkedin: 'https://www.linkedin.com/in/mariedupont', notes: 'Cousine — anniversaire en mars', category: 'famille', frequency: 30, lastContact: isoDaysAgo(40), lastTopic: 'Les préparatifs de Noël en famille', reminderReason: 'Lui souhaiter son anniversaire (15 mars)' },
+      { id: uid(), name: 'Marie Dupont', phone: '+33 6 12 34 56 78', email: 'marie@example.com', linkedin: 'https://www.linkedin.com/in/mariedupont', notes: 'Cousine — anniversaire en mars', category: 'famille', frequency: 30, lastContact: isoDaysAgo(40), lastTopic: 'Les préparatifs de Noël en famille', reminderReason: 'Lui souhaiter son anniversaire', bday: mmddInDays(3) },
       { id: uid(), name: 'Paul Martin', phone: '+33 6 98 76 54 32', email: '', linkedin: '', notes: 'Ami de fac', category: 'ami', frequency: 90, lastContact: isoDaysAgo(150), lastTopic: 'Son déménagement à Lyon', reminderReason: 'Savoir comment se passe le nouveau travail' },
       { id: uid(), name: 'Sophie Bernard', phone: '+33 7 11 22 33 44', email: 'sophie.b@example.com', linkedin: 'https://www.linkedin.com/in/sophiebernard', notes: 'Ex-collègue — Directrice produit', category: 'pro', frequency: 180, lastContact: isoDaysAgo(95), reminderReason: 'Lui présenter mon nouveau projet' },
       { id: uid(), name: 'Karim Haddad', phone: '+33 6 55 44 33 22', email: '', linkedin: '', notes: '', category: 'ami', frequency: 60, lastContact: isoDaysAgo(12) },
       { id: uid(), name: 'Claire Rousseau', phone: '', email: 'claire@example.com', linkedin: 'https://www.linkedin.com/in/clairerousseau', notes: 'Mentor', category: 'reseau', frequency: 90, lastContact: isoDaysAgo(30), lastTopic: 'Ses conseils pour la suite de ma carrière' },
-      { id: uid(), name: 'Antoine Lefevre', phone: '+33 6 10 20 30 40', email: '', linkedin: '', notes: 'Voisin devenu ami', category: 'ami', frequency: 30, lastContact: isoDaysAgo(8) }
+      { id: uid(), name: 'Antoine Lefevre', phone: '+33 6 10 20 30 40', email: '', linkedin: '', notes: 'Voisin devenu ami', category: 'ami', frequency: 30, lastContact: isoDaysAgo(8), bday: mmddInDays(0) }
     ];
     isDemo = true;
     localStorage.setItem(DEMO_KEY, '1');
