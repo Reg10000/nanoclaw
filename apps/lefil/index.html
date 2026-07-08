@@ -397,6 +397,25 @@
     margin: 0 0 14px;
   }
   .field { margin-bottom: 12px; }
+  .sugg {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin: 2px 0 6px;
+  }
+  .schip {
+    font-size: 0.78rem;
+    padding: 3px 10px;
+    border-radius: 99px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .schip:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
   .field label {
     display: block;
     font-size: 0.78rem;
@@ -605,6 +624,14 @@
       </div>
       <div class="field">
         <label for="fReason">Motif de rappel</label>
+        <div class="sugg" aria-label="Suggestions de motif">
+          <button type="button" class="schip" data-target="fReason" data-fill="Souhaiter son anniversaire">🎂 Anniversaire</button>
+          <button type="button" class="schip" data-target="fReason" data-fill="Prendre des nouvelles">📰 Nouvelles</button>
+          <button type="button" class="schip" data-target="fReason" data-fill="Féliciter">🎉 Féliciter</button>
+          <button type="button" class="schip" data-target="fReason" data-fill="Remercier">🙏 Remercier</button>
+          <button type="button" class="schip" data-target="fReason" data-fill="Organiser un café ou un déjeuner">☕ Café / déjeuner</button>
+          <button type="button" class="schip" data-target="fReason" data-fill="Relancer sur un sujet pro">💼 Relance pro</button>
+        </div>
         <input id="fReason" autocomplete="off" placeholder="Pourquoi reprendre contact ? (anniversaire, projet, nouvelles…)">
       </div>
       <div class="field">
@@ -634,6 +661,14 @@
       </div>
       <div class="field">
         <label for="dReason">Motif du prochain contact (optionnel)</label>
+        <div class="sugg" aria-label="Suggestions de motif">
+          <button type="button" class="schip" data-target="dReason" data-fill="Souhaiter son anniversaire">🎂 Anniversaire</button>
+          <button type="button" class="schip" data-target="dReason" data-fill="Prendre des nouvelles">📰 Nouvelles</button>
+          <button type="button" class="schip" data-target="dReason" data-fill="Féliciter">🎉 Féliciter</button>
+          <button type="button" class="schip" data-target="dReason" data-fill="Remercier">🙏 Remercier</button>
+          <button type="button" class="schip" data-target="dReason" data-fill="Organiser un café ou un déjeuner">☕ Café / déjeuner</button>
+          <button type="button" class="schip" data-target="dReason" data-fill="Relancer sur un sujet pro">💼 Relance pro</button>
+        </div>
         <input id="dReason" autocomplete="off" placeholder="ex : lui souhaiter son anniversaire, prendre des nouvelles du projet…">
       </div>
     </div>
@@ -1022,6 +1057,15 @@
   });
 
   document.addEventListener('click', function (e) {
+    var sc = e.target.closest('.schip[data-fill]');
+    if (sc) {
+      var input = $(sc.getAttribute('data-target'));
+      if (input) {
+        input.value = sc.getAttribute('data-fill');
+        input.focus();
+      }
+      return;
+    }
     var f = e.target.closest('.fchip[data-filter]');
     if (f) {
       catFilter = f.getAttribute('data-filter');
