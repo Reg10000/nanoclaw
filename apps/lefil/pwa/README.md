@@ -8,7 +8,7 @@
 
 - **Import du carnet d'adresses** du téléphone (fichier `.vcf` — iOS, Android, Google Contacts)
 - **Import des connexions LinkedIn** (export CSV officiel) et lien de profil par contact
-- **Fréquence de rappel par contact** : de 15 jours à 1 an
+- **Fréquence de rappel par contact** : libre, de 1 jour à 10 ans, et **rappel programmable à une date précise**
 - **Codes couleurs** : ambre = en retard, rouge = très en retard ; catégories Famille / Amis / Pro / Réseau avec filtres
 - **Motif de rappel et sujet de la dernière discussion** pour reprendre la conversation naturellement
 - **Anniversaires** : importés du carnet d'adresses, signalés le jour J et 7 jours avant

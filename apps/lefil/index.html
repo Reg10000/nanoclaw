@@ -722,15 +722,16 @@
           </select>
         </div>
         <div class="field">
-          <label for="fFreq">Reprendre contact tous les</label>
-          <select id="fFreq">
-            <option value="15">15 jours</option>
-            <option value="30" selected>30 jours (1 mois)</option>
-            <option value="60">60 jours (2 mois)</option>
-            <option value="90">90 jours (3 mois)</option>
-            <option value="180">180 jours (6 mois)</option>
-            <option value="365">365 jours (1 an)</option>
-          </select>
+          <label for="fFreq">Reprendre contact tous les… (jours)</label>
+          <div class="sugg">
+            <button type="button" class="schip" data-freq="7">7 j</button>
+            <button type="button" class="schip" data-freq="15">15 j</button>
+            <button type="button" class="schip" data-freq="30">1 mois</button>
+            <button type="button" class="schip" data-freq="90">3 mois</button>
+            <button type="button" class="schip" data-freq="180">6 mois</button>
+            <button type="button" class="schip" data-freq="365">1 an</button>
+          </div>
+          <input id="fFreq" type="number" min="1" max="3650" inputmode="numeric" placeholder="ex : 21">
         </div>
       </div>
       <div class="field-grid">
@@ -742,6 +743,10 @@
           <label for="fBday">Anniversaire (JJ/MM)</label>
           <input id="fBday" autocomplete="off" placeholder="ex : 15/03" inputmode="numeric">
         </div>
+      </div>
+      <div class="field">
+        <label for="fNext">Prochain rappel le… (optionnel — remplace le cycle jusqu'à cette date)</label>
+        <input id="fNext" type="date">
       </div>
       <div class="field">
         <label for="fReason">Motif de rappel</label>
@@ -781,6 +786,10 @@
         <textarea id="dTopic" rows="2" placeholder="ex : son nouveau travail, les vacances, le projet X…"></textarea>
       </div>
       <div class="field">
+        <label for="dNext">Prochain rappel à une date précise ? (optionnel)</label>
+        <input id="dNext" type="date">
+      </div>
+      <div class="field">
         <label for="dReason">Motif du prochain contact (optionnel)</label>
         <div class="sugg" aria-label="Suggestions de motif">
           <button type="button" class="schip" data-target="dReason" data-fill="Souhaiter son anniversaire">🎂 Anniversaire</button>
@@ -812,6 +821,8 @@
     <div class="field">
       <label for="importFreq">Fréquence appliquée aux contacts cochés</label>
       <select id="importFreq">
+        <option value="7">Tous les 7 jours</option>
+        <option value="15">Tous les 15 jours</option>
         <option value="30">Tous les 30 jours (1 mois)</option>
         <option value="60">Tous les 60 jours (2 mois)</option>
         <option value="90" selected>Tous les 90 jours (3 mois)</option>
@@ -935,6 +946,10 @@
     var t = new Date(now.getFullYear(), mo - 1, d, 12);
     if (t < today) t = new Date(now.getFullYear() + 1, mo - 1, d, 12);
     return Math.round((t - today) / DAY);
+  }
+
+  function frDateShort(iso) {
+    return iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) : '';
   }
 
   function firstNameOf(c) {
@@ -1108,13 +1123,26 @@
       var info = overdueInfo(c);
       var bd = nextBirthdayDays(c.bday);
       var snoozed = !!(c.snoozeUntil && c.snoozeUntil > today);
-      var isLate = info.late && !snoozed;
+      var next = c.nextReminder || '';
+      var nextPast = next ? daysSince(next) : null;
+      var isLate, lvl;
+      if (next) {
+        // A programmed date replaces the frequency cycle until it passes
+        isLate = nextPast >= 0 && !snoozed;
+        lvl = isLate ? (nextPast >= 7 ? 2 : 1) : 0;
+      } else {
+        isLate = info.late && !snoozed;
+        lvl = info.level;
+      }
       var bdToday = bd === 0;
-      if (isLate || bdToday) overdue.push({ c: c, info: info, isLate: isLate, bdToday: bdToday });
-      else fine++;
+      if (isLate || bdToday) {
+        overdue.push({ c: c, info: info, isLate: isLate, bdToday: bdToday, lvl: lvl, next: next, nextPast: nextPast });
+      } else fine++;
       if (bd !== null && bd >= 1 && bd <= 7) {
         soon.push({ c: c, kind: 'bday', days: bd });
-      } else if (!isLate && !snoozed && info.days !== null) {
+      } else if (!isLate && !snoozed && next && nextPast < 0 && -nextPast <= 7) {
+        soon.push({ c: c, kind: 'next', days: -nextPast });
+      } else if (!isLate && !snoozed && !next && info.days !== null) {
         var left = c.frequency - info.days;
         if (left >= 1 && left <= 7) soon.push({ c: c, kind: 'due', days: left });
       }
@@ -1140,8 +1168,11 @@
       var badge = info.days === null
         ? 'à contacter'
         : '+' + info.over + ' j de retard';
-      var badgeCls = info.level === 2 ? 'late2' : 'late';
-      var cardCls = info.level === 2 && o.isLate ? 'card overdue overdue2' : 'card overdue';
+      if (o.next && o.isLate) {
+        badge = o.nextPast === 0 ? 'rappel aujourd’hui' : 'rappel +' + o.nextPast + ' j';
+      }
+      var badgeCls = o.lvl === 2 ? 'late2' : 'late';
+      var cardCls = o.lvl === 2 && o.isLate ? 'card overdue overdue2' : 'card overdue';
       var badges = '';
       if (o.bdToday) badges += '<span class="badge fine">🎂 anniversaire aujourd’hui !</span> ';
       if (o.isLate) badges += '<span class="badge ' + badgeCls + '">' + esc(badge) + '</span>';
@@ -1173,7 +1204,7 @@
       var c = o.c;
       var badge = o.kind === 'bday'
         ? '🎂 dans ' + o.days + ' j'
-        : 'échéance dans ' + o.days + ' j';
+        : (o.kind === 'next' ? '📌 rappel dans ' + o.days + ' j' : 'échéance dans ' + o.days + ' j');
       var sub = [c.phone, c.reminderReason].filter(Boolean).join(' · ');
       return '<div class="contact-line">' +
         '<div class="who"><div class="nm">' + esc(c.name) + catChip(c) + '</div>' +
@@ -1204,15 +1235,20 @@
       if (c.phone) sub.push(c.phone);
       if (info.days !== null) sub.push('contacté ' + frDays(info.days));
       if (c.bday) sub.push('🎂 ' + frBday(c.bday));
+      if (c.nextReminder && daysSince(c.nextReminder) < 0) sub.push('📌 rappel le ' + frDateShort(c.nextReminder));
       if (c.snoozeUntil && c.snoozeUntil > todayISO()) sub.push('reporté');
       if (c.reminderReason) sub.push('motif : ' + c.reminderReason);
       return '<div class="contact-line">' +
         '<div class="who"><div class="nm">' + esc(c.name) + catChip(c) + ' ' + status + '</div>' +
         '<div class="sub">' + esc(sub.join(' · ') || '—') + '</div></div>' +
         '<select class="freq" data-act="freq" data-id="' + esc(c.id) + '" aria-label="Fréquence pour ' + esc(c.name) + '">' +
-        [15, 30, 60, 90, 180, 365].map(function (v) {
-          return '<option value="' + v + '"' + (c.frequency === v ? ' selected' : '') + '>' + v + ' j</option>';
-        }).join('') +
+        (function () {
+          var opts = [7, 15, 30, 60, 90, 180, 365];
+          if (opts.indexOf(c.frequency) === -1) { opts.push(c.frequency); opts.sort(function (a, b) { return a - b; }); }
+          return opts.map(function (v) {
+            return '<option value="' + v + '"' + (c.frequency === v ? ' selected' : '') + '>' + v + ' j</option>';
+          }).join('') + '<option value="custom">Autre…</option>';
+        })() +
         '</select>' +
         '<button data-act="done" data-id="' + esc(c.id) + '" title="Marquer comme contacté aujourd’hui">✓</button>' +
         '<button class="btn-quiet" data-act="edit" data-id="' + esc(c.id) + '">Modifier</button>' +
@@ -1256,6 +1292,7 @@
     doneTargetId = id;
     $('doneTitle').textContent = 'Contacté : ' + c.name;
     $('dTopic').value = '';
+    $('dNext').value = '';
     $('dReason').value = c.reminderReason || '';
     $('doneDlg').showModal();
     $('dTopic').focus();
@@ -1266,10 +1303,12 @@
     if (!c) return;
     c.lastContact = todayISO();
     delete c.snoozeUntil;
+    c.nextReminder = '';
     if (withDetails) {
       var topic = $('dTopic').value.trim();
       if (topic) c.lastTopic = topic;
       c.reminderReason = $('dReason').value.trim();
+      if ($('dNext').value) c.nextReminder = $('dNext').value;
     }
     save();
     render();
@@ -1283,6 +1322,11 @@
   });
 
   document.addEventListener('click', function (e) {
+    var fq = e.target.closest('.schip[data-freq]');
+    if (fq) {
+      $('fFreq').value = fq.getAttribute('data-freq');
+      return;
+    }
     var sc = e.target.closest('.schip[data-fill]');
     if (sc) {
       var input = $(sc.getAttribute('data-target'));
@@ -1312,7 +1356,14 @@
     if (!el) return;
     var c = findContact(el.getAttribute('data-id'));
     if (!c) return;
-    c.frequency = parseInt(el.value, 10);
+    if (el.value === 'custom') {
+      var v = prompt('Reprendre contact tous les combien de jours ?', c.frequency);
+      var n = parseInt(v, 10);
+      if (!n || n < 1) { render(); return; }
+      c.frequency = Math.min(n, 3650);
+    } else {
+      c.frequency = parseInt(el.value, 10);
+    }
     save();
     render();
     toast(c.name + ' : tous les ' + c.frequency + ' jours');
@@ -1331,6 +1382,7 @@
     $('fLinkedin').value = c ? (c.linkedin || '') : '';
     $('fCat').value = c ? (c.category || '') : '';
     $('fFreq').value = c ? String(c.frequency) : '30';
+    $('fNext').value = c ? (c.nextReminder || '') : '';
     $('fLast').value = c ? (c.lastContact || '') : todayISO();
     $('fBday').value = c && c.bday ? frBday(c.bday) : '';
     $('fReason').value = c ? (c.reminderReason || '') : '';
@@ -1347,7 +1399,8 @@
       email: $('fEmail').value.trim(),
       linkedin: $('fLinkedin').value.trim(),
       category: $('fCat').value,
-      frequency: parseInt($('fFreq').value, 10),
+      frequency: Math.min(Math.max(parseInt($('fFreq').value, 10) || 30, 1), 3650),
+      nextReminder: $('fNext').value || '',
       lastContact: $('fLast').value || todayISO(),
       bday: bdayFromInput($('fBday').value),
       reminderReason: $('fReason').value.trim(),
@@ -1634,7 +1687,13 @@
       }
       if (c.lastContact) {
         var info = overdueInfo(c);
-        var dueIn = Math.max(c.frequency - (info.days || 0), 1);
+        var dueIn;
+        if (c.nextReminder) {
+          var np = daysSince(c.nextReminder);
+          dueIn = np >= 0 ? 1 : -np;
+        } else {
+          dueIn = Math.max(c.frequency - (info.days || 0), 1);
+        }
         lines.push(
           'BEGIN:VEVENT',
           'UID:lefil-due-' + c.id + '@lefil',
