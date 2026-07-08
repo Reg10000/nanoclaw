@@ -105,7 +105,28 @@
     --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
   }
 
+  /* Palettes alternatives (sélecteur en pied de page) */
+  :root[data-palette="corail"] { --bg:#FAF4EF; --surface:#FFFFFF; --ink:#2B2320; --muted:#6E6058; --line:#ECDFD6; --accent:#C25438; --accent-soft:#F7E4DD; --on-accent:#FFF7F4; }
+  @media (prefers-color-scheme: dark) {
+    :root[data-palette="corail"] { --bg:#1C1613; --surface:#262019; --ink:#EDE6E1; --muted:#A39588; --line:#3A3129; --accent:#E08A6D; --accent-soft:#38251D; --on-accent:#241109; }
+  }
+  :root[data-theme="dark"][data-palette="corail"] { --bg:#1C1613; --surface:#262019; --ink:#EDE6E1; --muted:#A39588; --line:#3A3129; --accent:#E08A6D; --accent-soft:#38251D; --on-accent:#241109; }
+  :root[data-theme="light"][data-palette="corail"] { --bg:#FAF4EF; --surface:#FFFFFF; --ink:#2B2320; --muted:#6E6058; --line:#ECDFD6; --accent:#C25438; --accent-soft:#F7E4DD; --on-accent:#FFF7F4; }
+  :root[data-palette="indigo"] { --bg:#F4F4F8; --surface:#FFFFFF; --ink:#23233A; --muted:#63637A; --line:#E2E2EC; --accent:#5757C9; --accent-soft:#E7E7F8; --on-accent:#F5F5FF; }
+  @media (prefers-color-scheme: dark) {
+    :root[data-palette="indigo"] { --bg:#15151F; --surface:#1E1E2A; --ink:#E8E8F0; --muted:#9797AC; --line:#2E2E40; --accent:#9D9DE8; --accent-soft:#26263E; --on-accent:#12122A; }
+  }
+  :root[data-theme="dark"][data-palette="indigo"] { --bg:#15151F; --surface:#1E1E2A; --ink:#E8E8F0; --muted:#9797AC; --line:#2E2E40; --accent:#9D9DE8; --accent-soft:#26263E; --on-accent:#12122A; }
+  :root[data-theme="light"][data-palette="indigo"] { --bg:#F4F4F8; --surface:#FFFFFF; --ink:#23233A; --muted:#63637A; --line:#E2E2EC; --accent:#5757C9; --accent-soft:#E7E7F8; --on-accent:#F5F5FF; }
+  :root[data-palette="ocean"] { --bg:#F2F6F7; --surface:#FFFFFF; --ink:#1C2A30; --muted:#587076; --line:#DCE6E8; --accent:#16708F; --accent-soft:#DFEEF3; --on-accent:#F2FAFC; }
+  @media (prefers-color-scheme: dark) {
+    :root[data-palette="ocean"] { --bg:#101B20; --surface:#18262C; --ink:#E4ECEF; --muted:#8FA5AC; --line:#283A41; --accent:#5FB5D4; --accent-soft:#1C333D; --on-accent:#0A2029; }
+  }
+  :root[data-theme="dark"][data-palette="ocean"] { --bg:#101B20; --surface:#18262C; --ink:#E4ECEF; --muted:#8FA5AC; --line:#283A41; --accent:#5FB5D4; --accent-soft:#1C333D; --on-accent:#0A2029; }
+  :root[data-theme="light"][data-palette="ocean"] { --bg:#F2F6F7; --surface:#FFFFFF; --ink:#1C2A30; --muted:#587076; --line:#DCE6E8; --accent:#16708F; --accent-soft:#DFEEF3; --on-accent:#F2FAFC; }
+
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   body {
     margin: 0;
     background: var(--bg);
@@ -466,6 +487,16 @@
     font-size: 0.92rem;
   }
   .welcome-body p { margin: 0; }
+  .palettes { display: inline-flex; gap: 8px; align-items: center; }
+  .pal {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid var(--line);
+    padding: 0;
+    cursor: pointer;
+  }
+  .pal[aria-pressed="true"] { border-color: var(--ink); }
   .field { margin-bottom: 12px; }
   .sugg {
     display: flex;
@@ -604,6 +635,14 @@
     <button class="fchip cat-res" data-filter="reseau" aria-pressed="false">Réseau</button>
   </div>
 
+  <div id="backupNote" class="demo-note" hidden>
+    <span>💾 Vos contacts ne sont sauvegardés que sur cet appareil — pensez à exporter une copie.</span>
+    <span>
+      <button id="nudgeExport">Exporter</button>
+      <button id="nudgeLater">Plus tard</button>
+    </span>
+  </div>
+
   <div class="tiles" id="tiles" hidden>
     <div class="tile"><div class="num alert" id="tileOverdue">0</div><div class="lbl">À recontacter</div></div>
     <div class="tile"><div class="num good" id="tileFine">0</div><div class="lbl">À jour</div></div>
@@ -665,6 +704,12 @@
 
   <footer class="app">
     <span>Vos données restent dans ce navigateur (rien n'est envoyé sur un serveur).</span>
+    <span class="palettes" aria-label="Couleur de l'app">
+      <button class="pal" data-pal="" style="background:#106B52" title="Vert (défaut)" aria-pressed="true"></button>
+      <button class="pal" data-pal="corail" style="background:#C25438" title="Corail" aria-pressed="false"></button>
+      <button class="pal" data-pal="indigo" style="background:#5757C9" title="Indigo" aria-pressed="false"></button>
+      <button class="pal" data-pal="ocean" style="background:#16708F" title="Océan" aria-pressed="false"></button>
+    </span>
     <span>
       <button class="btn-quiet" id="aboutBtn">Installer l'app</button>
       <button class="btn-quiet" id="importJsonBtn">Importer une sauvegarde</button>
@@ -783,6 +828,10 @@
         <label for="fNotes">Notes</label>
         <textarea id="fNotes" rows="2" placeholder="Sujets à évoquer, contexte…"></textarea>
       </div>
+      <details class="help" id="historyBox" hidden>
+        <summary id="historySummary">Historique des contacts</summary>
+        <div class="help-body" id="historyList"></div>
+      </details>
     </div>
     <div class="dlg-acts">
       <button type="button" class="btn-quiet danger" id="deleteBtn" hidden>Supprimer</button>
@@ -1002,7 +1051,7 @@
     unfolded.forEach(function (line) {
       var t = line.trim();
       if (!t) return;
-      if (/^BEGIN:VCARD$/i.test(t)) { cur = { name: '', phone: '', email: '', bday: '' }; return; }
+      if (/^BEGIN:VCARD$/i.test(t)) { cur = { name: '', phone: '', email: '', bday: '', phoneIsCell: false }; return; }
       if (/^END:VCARD$/i.test(t)) {
         if (cur && (cur.name || cur.phone || cur.email)) out.push(cur);
         cur = null;
@@ -1021,7 +1070,13 @@
       else if (key === 'N' && !cur.name) {
         cur.name = value.split(';').filter(Boolean).reverse().join(' ').trim();
       }
-      else if (key === 'TEL' && !cur.phone) cur.phone = value.trim();
+      else if (key === 'TEL') {
+        var isCell = parts.some(function (pp) { return /CELL|MOBILE/i.test(pp); });
+        if (!cur.phone || (isCell && !cur.phoneIsCell)) {
+          cur.phone = value.trim();
+          cur.phoneIsCell = isCell;
+        }
+      }
       else if (key === 'EMAIL' && !cur.email) cur.email = value.trim();
       else if (key === 'BDAY' && !cur.bday) cur.bday = parseBdayValue(value);
     });
@@ -1117,6 +1172,7 @@
     $('allSection').hidden = !hasContacts;
     $('demoNote').hidden = !(isDemo && hasContacts);
     $('catFilters').hidden = !hasContacts;
+    updateBackupNote();
     document.querySelectorAll('#catFilters .fchip').forEach(function (b) {
       b.setAttribute('aria-pressed', String(b.getAttribute('data-filter') === catFilter));
     });
@@ -1239,6 +1295,9 @@
       return normName(a.name).localeCompare(normName(b.name), 'fr');
     });
     $('allCount').textContent = '· ' + listed.length;
+    if (!sorted.length) {
+      $('allList').innerHTML = '<div class="contact-line"><div class="who"><div class="sub">Aucun contact trouvé' + (allQuery ? ' pour « ' + esc(allQuery) + ' »' : '') + '</div></div></div>';
+    } else
     $('allList').innerHTML = sorted.map(function (c) {
       var info = overdueInfo(c);
       var status = !info.late
@@ -1319,12 +1378,16 @@
     c.lastContact = todayISO();
     delete c.snoozeUntil;
     c.nextReminder = '';
+    var topic = '';
     if (withDetails) {
-      var topic = $('dTopic').value.trim();
+      topic = $('dTopic').value.trim();
       if (topic) c.lastTopic = topic;
       c.reminderReason = $('dReason').value.trim();
       if ($('dNext').value) c.nextReminder = $('dNext').value;
     }
+    c.history = c.history || [];
+    c.history.push({ date: todayISO(), topic: topic });
+    if (c.history.length > 50) c.history.shift();
     save();
     render();
     toast('Contact avec ' + c.name + ' noté — à dans ' + c.frequency + ' jours !');
@@ -1403,6 +1466,15 @@
     $('fReason').value = c ? (c.reminderReason || '') : '';
     $('fTopic').value = c ? (c.lastTopic || '') : '';
     $('fNotes').value = c ? (c.notes || '') : '';
+    var hist = (c && c.history) ? c.history.slice().reverse() : [];
+    $('historyBox').hidden = hist.length === 0;
+    if (hist.length) {
+      $('historySummary').textContent = 'Historique des contacts (' + hist.length + ')';
+      $('historyList').innerHTML = hist.map(function (h) {
+        var d = h.date ? h.date.slice(8, 10) + '/' + h.date.slice(5, 7) + '/' + h.date.slice(0, 4) : '';
+        return '<p><strong>' + esc(d) + '</strong>' + (h.topic ? ' — ' + esc(h.topic) : '') + '</p>';
+      }).join('');
+    }
     $('editDlg').showModal();
     $('fName').focus();
   }
@@ -1560,6 +1632,7 @@
     });
     isDemo = false;
     localStorage.removeItem(DEMO_KEY);
+    localStorage.setItem('lefil.lastExport', String(Date.now()));
     save();
     render();
     toast(contacts.length + ' contact(s) restauré(s)');
@@ -1640,14 +1713,16 @@
       String(d.getDate()).padStart(2, '0');
   }
 
+  var DEMO_NAMES = ['Marie Dupont', 'Paul Martin', 'Sophie Bernard', 'Karim Haddad', 'Claire Rousseau', 'Antoine Lefevre'];
+
   $('emptyDemo').addEventListener('click', function () {
     contacts = [
-      { id: uid(), name: 'Marie Dupont', phone: '+33 6 12 34 56 78', email: 'marie@example.com', linkedin: 'https://www.linkedin.com/in/mariedupont', notes: 'Cousine — anniversaire en mars', category: 'famille', frequency: 30, lastContact: isoDaysAgo(40), lastTopic: 'Les préparatifs de Noël en famille', reminderReason: 'Lui souhaiter son anniversaire', bday: mmddInDays(3) },
-      { id: uid(), name: 'Paul Martin', phone: '+33 6 98 76 54 32', email: '', linkedin: '', notes: 'Ami de fac', category: 'ami', frequency: 90, lastContact: isoDaysAgo(150), lastTopic: 'Son déménagement à Lyon', reminderReason: 'Savoir comment se passe le nouveau travail' },
-      { id: uid(), name: 'Sophie Bernard', phone: '+33 7 11 22 33 44', email: 'sophie.b@example.com', linkedin: 'https://www.linkedin.com/in/sophiebernard', notes: 'Ex-collègue — Directrice produit', category: 'pro', frequency: 180, lastContact: isoDaysAgo(95), reminderReason: 'Lui présenter mon nouveau projet' },
-      { id: uid(), name: 'Karim Haddad', phone: '+33 6 55 44 33 22', email: '', linkedin: '', notes: '', category: 'ami', frequency: 60, lastContact: isoDaysAgo(12) },
-      { id: uid(), name: 'Claire Rousseau', phone: '', email: 'claire@example.com', linkedin: 'https://www.linkedin.com/in/clairerousseau', notes: 'Mentor', category: 'reseau', frequency: 90, lastContact: isoDaysAgo(30), lastTopic: 'Ses conseils pour la suite de ma carrière' },
-      { id: uid(), name: 'Antoine Lefevre', phone: '+33 6 10 20 30 40', email: '', linkedin: '', notes: 'Voisin devenu ami', category: 'ami', frequency: 30, lastContact: isoDaysAgo(8), bday: mmddInDays(0) }
+      { demo: true, id: uid(), name: 'Marie Dupont', phone: '+33 6 12 34 56 78', email: 'marie@example.com', linkedin: 'https://www.linkedin.com/in/mariedupont', notes: 'Cousine — anniversaire en mars', category: 'famille', frequency: 30, lastContact: isoDaysAgo(40), lastTopic: 'Les préparatifs de Noël en famille', reminderReason: 'Lui souhaiter son anniversaire', bday: mmddInDays(3) },
+      { demo: true, id: uid(), name: 'Paul Martin', phone: '+33 6 98 76 54 32', email: '', linkedin: '', notes: 'Ami de fac', category: 'ami', frequency: 90, lastContact: isoDaysAgo(150), lastTopic: 'Son déménagement à Lyon', reminderReason: 'Savoir comment se passe le nouveau travail' },
+      { demo: true, id: uid(), name: 'Sophie Bernard', phone: '+33 7 11 22 33 44', email: 'sophie.b@example.com', linkedin: 'https://www.linkedin.com/in/sophiebernard', notes: 'Ex-collègue — Directrice produit', category: 'pro', frequency: 180, lastContact: isoDaysAgo(95), reminderReason: 'Lui présenter mon nouveau projet' },
+      { demo: true, id: uid(), name: 'Karim Haddad', phone: '+33 6 55 44 33 22', email: '', linkedin: '', notes: '', category: 'ami', frequency: 60, lastContact: isoDaysAgo(12) },
+      { demo: true, id: uid(), name: 'Claire Rousseau', phone: '', email: 'claire@example.com', linkedin: 'https://www.linkedin.com/in/clairerousseau', notes: 'Mentor', category: 'reseau', frequency: 90, lastContact: isoDaysAgo(30), lastTopic: 'Ses conseils pour la suite de ma carrière' },
+      { demo: true, id: uid(), name: 'Antoine Lefevre', phone: '+33 6 10 20 30 40', email: '', linkedin: '', notes: 'Voisin devenu ami', category: 'ami', frequency: 30, lastContact: isoDaysAgo(8), bday: mmddInDays(0) }
     ];
     isDemo = true;
     localStorage.setItem(DEMO_KEY, '1');
@@ -1657,11 +1732,15 @@
   });
 
   $('clearDemo').addEventListener('click', function () {
-    contacts = [];
+    // Remove only the example contacts — keep anything the user added meanwhile
+    contacts = contacts.filter(function (c) {
+      return !c.demo && !(isDemo && DEMO_NAMES.indexOf(c.name) !== -1);
+    });
     isDemo = false;
     localStorage.removeItem(DEMO_KEY);
     save();
     render();
+    toast('Contacts d’exemple retirés');
   });
 
   /* ---------- calendar export (.ics) ---------- */
@@ -1743,6 +1822,27 @@
 
   /* ---------- export backup ---------- */
 
+  var EXPORT_KEY = 'lefil.lastExport';
+  var FIRST_KEY = 'lefil.firstUse';
+  var NUDGE_KEY = 'lefil.exportSnooze';
+  if (!localStorage.getItem(FIRST_KEY)) localStorage.setItem(FIRST_KEY, String(Date.now()));
+
+  function updateBackupNote() {
+    var show = false;
+    if (contacts.length >= 5) {
+      var ref = parseInt(localStorage.getItem(EXPORT_KEY) || localStorage.getItem(FIRST_KEY) || '0', 10);
+      var snooze = parseInt(localStorage.getItem(NUDGE_KEY) || '0', 10);
+      show = (Date.now() - ref > 45 * DAY) && (Date.now() > snooze);
+    }
+    $('backupNote').hidden = !show;
+  }
+
+  $('nudgeExport').addEventListener('click', function () { $('exportBtn').click(); });
+  $('nudgeLater').addEventListener('click', function () {
+    localStorage.setItem(NUDGE_KEY, String(Date.now() + 30 * DAY));
+    $('backupNote').hidden = true;
+  });
+
   $('exportBtn').addEventListener('click', function () {
     var blob = new Blob([JSON.stringify(contacts, null, 2)], { type: 'application/json' });
     var a = document.createElement('a');
@@ -1750,8 +1850,30 @@
     a.download = 'lefil-contacts-' + todayISO() + '.json';
     a.click();
     URL.revokeObjectURL(a.href);
+    localStorage.setItem(EXPORT_KEY, String(Date.now()));
+    $('backupNote').hidden = true;
     toast('Sauvegarde téléchargée');
   });
+
+  /* ---------- palette picker ---------- */
+
+  var PAL_KEY = 'lefil.palette';
+  function applyPalette(p) {
+    if (p) document.documentElement.setAttribute('data-palette', p);
+    else document.documentElement.removeAttribute('data-palette');
+    document.querySelectorAll('.pal').forEach(function (b) {
+      b.setAttribute('aria-pressed', String((b.getAttribute('data-pal') || '') === (p || '')));
+    });
+  }
+  document.querySelectorAll('.pal').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var p = this.getAttribute('data-pal') || '';
+      if (p) localStorage.setItem(PAL_KEY, p);
+      else localStorage.removeItem(PAL_KEY);
+      applyPalette(p);
+    });
+  });
+  applyPalette(localStorage.getItem(PAL_KEY) || '');
 
   /* ---------- welcome (first launch) ---------- */
 

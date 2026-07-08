@@ -17,6 +17,8 @@
 - **Calendrier** : export .ics des échéances et anniversaires — les notifications natives du téléphone prennent le relais
 - **Messages prêts à envoyer** : WhatsApp et SMS s'ouvrent avec un brouillon adapté (anniversaire ou reprise de contact)
 - **Écran de bienvenue** au premier lancement, avec l'aide à l'installation iPhone/Android
+- **Journal de la relation** : historique des contacts (date + sujet) sur chaque fiche
+- **4 thèmes de couleurs** au choix (vert, corail, indigo, océan), clair et sombre
 - **Actions en un tap** : appeler, ouvrir WhatsApp, ouvrir LinkedIn, marquer comme contacté
 - **Installable** (PWA) : « Ajouter à l'écran d'accueil » et utilisable hors connexion
 
