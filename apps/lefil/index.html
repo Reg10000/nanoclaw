@@ -13,6 +13,12 @@
     --warn-bg: #F7E9D8;
     --ok: #4C7A62;
     --wa: #178A4C;
+    --late2: #B03A2E;
+    --late2-bg: #F5DCD8;
+    --cat-pro: #3862B8;
+    --cat-ami: #2A7F8F;
+    --cat-fam: #B84A6E;
+    --cat-res: #7A4FB8;
     --shadow: 0 1px 3px rgba(31, 40, 35, 0.08);
     --radius: 10px;
     --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
@@ -31,7 +37,13 @@
       --warn: #E0A35C;
       --warn-bg: #362A18;
       --ok: #7FB694;
-    --wa: #3FD07C;
+      --wa: #3FD07C;
+      --late2: #E58074;
+      --late2-bg: #3A211E;
+      --cat-pro: #8FB0EE;
+      --cat-ami: #6FC7D6;
+      --cat-fam: #E890AC;
+      --cat-res: #BBA0E8;
       --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
     }
   }
@@ -48,6 +60,12 @@
     --warn-bg: #F7E9D8;
     --ok: #4C7A62;
     --wa: #178A4C;
+    --late2: #B03A2E;
+    --late2-bg: #F5DCD8;
+    --cat-pro: #3862B8;
+    --cat-ami: #2A7F8F;
+    --cat-fam: #B84A6E;
+    --cat-res: #7A4FB8;
     --shadow: 0 1px 3px rgba(31, 40, 35, 0.08);
   }
   :root[data-theme="dark"] {
@@ -63,6 +81,12 @@
     --warn-bg: #362A18;
     --ok: #7FB694;
     --wa: #3FD07C;
+    --late2: #E58074;
+    --late2-bg: #3A211E;
+    --cat-pro: #8FB0EE;
+    --cat-ami: #6FC7D6;
+    --cat-fam: #E890AC;
+    --cat-res: #BBA0E8;
     --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
   }
 
@@ -174,6 +198,47 @@
   }
   .badge.late { background: var(--warn-bg); color: var(--warn); font-weight: 600; }
   .badge.fine { background: var(--accent-soft); color: var(--accent); }
+  .badge.late2 { background: var(--late2-bg); color: var(--late2); font-weight: 700; }
+  .card.overdue2 { border-left-color: var(--late2); }
+
+  .cat-fam { --cat: var(--cat-fam); }
+  .cat-ami { --cat: var(--cat-ami); }
+  .cat-pro { --cat: var(--cat-pro); }
+  .cat-res { --cat: var(--cat-res); }
+  .chip-cat {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    padding: 1px 8px;
+    border-radius: 99px;
+    white-space: nowrap;
+    vertical-align: middle;
+    color: var(--cat);
+    background: color-mix(in srgb, var(--cat) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--cat) 35%, transparent);
+  }
+  .filters {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin: 0 0 18px;
+  }
+  .fchip {
+    font-size: 0.82rem;
+    padding: 4px 13px;
+    border-radius: 99px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .fchip:hover { border-color: var(--cat, var(--accent)); color: var(--cat, var(--accent)); }
+  .fchip[aria-pressed="true"] {
+    border-color: var(--cat, var(--accent));
+    color: var(--cat, var(--accent));
+    background: color-mix(in srgb, var(--cat, var(--accent)) 10%, transparent);
+    font-weight: 600;
+  }
   .card .meta {
     color: var(--muted);
     font-size: 0.85rem;
@@ -436,6 +501,14 @@
     <button id="clearDemo">Effacer et démarrer avec mes contacts</button>
   </div>
 
+  <div class="filters" id="catFilters" hidden>
+    <button class="fchip" data-filter="all" aria-pressed="true">Tous</button>
+    <button class="fchip cat-fam" data-filter="famille" aria-pressed="false">Famille</button>
+    <button class="fchip cat-ami" data-filter="ami" aria-pressed="false">Amis</button>
+    <button class="fchip cat-pro" data-filter="pro" aria-pressed="false">Pro</button>
+    <button class="fchip cat-res" data-filter="reseau" aria-pressed="false">Réseau</button>
+  </div>
+
   <div class="tiles" id="tiles" hidden>
     <div class="tile"><div class="num alert" id="tileOverdue">0</div><div class="lbl">À recontacter</div></div>
     <div class="tile"><div class="num good" id="tileFine">0</div><div class="lbl">À jour</div></div>
@@ -499,6 +572,16 @@
       </div>
       <div class="field-grid">
         <div class="field">
+          <label for="fCat">Catégorie</label>
+          <select id="fCat">
+            <option value="">— Aucune —</option>
+            <option value="famille">Famille</option>
+            <option value="ami">Ami</option>
+            <option value="pro">Pro</option>
+            <option value="reseau">Réseau</option>
+          </select>
+        </div>
+        <div class="field">
           <label for="fFreq">Reprendre contact tous les</label>
           <select id="fFreq">
             <option value="15">15 jours</option>
@@ -509,10 +592,10 @@
             <option value="365">365 jours (1 an)</option>
           </select>
         </div>
-        <div class="field">
-          <label for="fLast">Dernier contact</label>
-          <input id="fLast" type="date">
-        </div>
+      </div>
+      <div class="field">
+        <label for="fLast">Dernier contact</label>
+        <input id="fLast" type="date">
       </div>
       <div class="field">
         <label for="fNotes">Notes</label>
@@ -543,6 +626,16 @@
         <option value="90" selected>Tous les 90 jours (3 mois)</option>
         <option value="180">Tous les 180 jours (6 mois)</option>
         <option value="365">Tous les 365 jours (1 an)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="importCat">Catégorie appliquée aux contacts cochés</label>
+      <select id="importCat">
+        <option value="">— Aucune —</option>
+        <option value="famille">Famille</option>
+        <option value="ami">Ami</option>
+        <option value="pro">Pro</option>
+        <option value="reseau">Réseau</option>
       </select>
     </div>
   </div>
@@ -576,6 +669,7 @@
   var isDemo = localStorage.getItem(DEMO_KEY) === '1';
   var editingId = null;
   var pendingImport = [];
+  var catFilter = 'all';
 
   function uid() {
     return (window.crypto && crypto.randomUUID)
@@ -607,6 +701,18 @@
     if (digits.indexOf('00') === 0) return digits.slice(2);
     if (digits.charAt(0) === '0' && digits.length === 10) return '33' + digits.slice(1);
     return digits.length >= 8 ? digits : null;
+  }
+
+  var CATS = {
+    famille: { label: 'Famille', cls: 'cat-fam' },
+    ami: { label: 'Ami', cls: 'cat-ami' },
+    pro: { label: 'Pro', cls: 'cat-pro' },
+    reseau: { label: 'Réseau', cls: 'cat-res' }
+  };
+  function catChip(c) {
+    var cat = CATS[c.category];
+    if (!cat) return '';
+    return ' <span class="chip-cat ' + cat.cls + '">' + cat.label + '</span>';
   }
 
   function normName(s) {
@@ -727,8 +833,14 @@
 
   function overdueInfo(c) {
     var d = daysSince(c.lastContact);
-    if (d === null) return { late: true, days: null, over: null };
-    return { late: d >= c.frequency, days: d, over: d - c.frequency };
+    if (d === null) return { late: true, level: 1, days: null, over: null };
+    var late = d >= c.frequency;
+    return {
+      late: late,
+      level: !late ? 0 : (d >= c.frequency * 1.5 ? 2 : 1),
+      days: d,
+      over: d - c.frequency
+    };
   }
 
   function render() {
@@ -737,15 +849,23 @@
     $('tiles').hidden = !hasContacts;
     $('allSection').hidden = !hasContacts;
     $('demoNote').hidden = !(isDemo && hasContacts);
+    $('catFilters').hidden = !hasContacts;
+    document.querySelectorAll('#catFilters .fchip').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-filter') === catFilter));
+    });
 
     if (!hasContacts) {
       $('overdueSection').hidden = true;
       return;
     }
 
+    var visible = contacts.filter(function (c) {
+      return catFilter === 'all' || c.category === catFilter;
+    });
+
     var overdue = [];
     var fine = 0;
-    contacts.forEach(function (c) {
+    visible.forEach(function (c) {
       var info = overdueInfo(c);
       if (info.late) overdue.push({ c: c, info: info });
       else fine++;
@@ -755,7 +875,7 @@
     $('tileOverdue').textContent = overdue.length;
     $('tileOverdue').className = 'num ' + (overdue.length > 0 ? 'alert' : 'good');
     $('tileFine').textContent = fine;
-    $('tileTotal').textContent = contacts.length;
+    $('tileTotal').textContent = visible.length;
 
     var os = $('overdueSection');
     os.hidden = overdue.length === 0;
@@ -768,6 +888,8 @@
       var badge = info.days === null
         ? 'à contacter'
         : '+' + info.over + ' j de retard';
+      var badgeCls = info.level === 2 ? 'late2' : 'late';
+      var cardCls = info.level === 2 ? 'card overdue overdue2' : 'card overdue';
       var acts = '';
       if (c.phone) acts += '<a class="btn btn-primary" href="tel:' + esc(c.phone.replace(/[^+\d]/g, '')) + '">📞 Appeler</a>';
       var wa = waDigits(c.phone);
@@ -775,28 +897,30 @@
       if (c.linkedin) acts += '<a class="btn" href="' + esc(c.linkedin) + '" target="_blank" rel="noopener">LinkedIn ↗</a>';
       acts += '<button data-act="done" data-id="' + esc(c.id) + '">✓ Contacté</button>';
       acts += '<button class="btn-quiet" data-act="edit" data-id="' + esc(c.id) + '">Modifier</button>';
-      return '<div class="card overdue">' +
-        '<div class="row1"><span class="name">' + esc(c.name) + '</span>' +
-        '<span class="badge late">' + esc(badge) + '</span></div>' +
+      return '<div class="' + cardCls + '">' +
+        '<div class="row1"><span class="name">' + esc(c.name) + catChip(c) + '</span>' +
+        '<span class="badge ' + badgeCls + '">' + esc(badge) + '</span></div>' +
         '<div class="meta">' + esc(when) + ' · objectif : tous les ' + c.frequency + ' j' +
         (c.notes ? ' · ' + esc(c.notes) : '') + '</div>' +
         '<div class="acts">' + acts + '</div></div>';
     }).join('');
 
-    var sorted = contacts.slice().sort(function (a, b) {
+    var sorted = visible.slice().sort(function (a, b) {
       return normName(a.name).localeCompare(normName(b.name), 'fr');
     });
-    $('allCount').textContent = '· ' + contacts.length;
+    $('allCount').textContent = '· ' + visible.length;
     $('allList').innerHTML = sorted.map(function (c) {
       var info = overdueInfo(c);
-      var status = info.late
-        ? '<span class="badge late">en retard</span>'
-        : '<span class="badge fine">à jour</span>';
+      var status = !info.late
+        ? '<span class="badge fine">à jour</span>'
+        : (info.level === 2
+          ? '<span class="badge late2">très en retard</span>'
+          : '<span class="badge late">en retard</span>');
       var sub = [];
       if (c.phone) sub.push(c.phone);
       if (info.days !== null) sub.push('contacté ' + frDays(info.days));
       return '<div class="contact-line">' +
-        '<div class="who"><div class="nm">' + esc(c.name) + ' ' + status + '</div>' +
+        '<div class="who"><div class="nm">' + esc(c.name) + catChip(c) + ' ' + status + '</div>' +
         '<div class="sub">' + esc(sub.join(' · ') || '—') + '</div></div>' +
         '<select class="freq" data-act="freq" data-id="' + esc(c.id) + '" aria-label="Fréquence pour ' + esc(c.name) + '">' +
         [15, 30, 60, 90, 180, 365].map(function (v) {
@@ -836,6 +960,12 @@
   }
 
   document.addEventListener('click', function (e) {
+    var f = e.target.closest('.fchip[data-filter]');
+    if (f) {
+      catFilter = f.getAttribute('data-filter');
+      render();
+      return;
+    }
     var el = e.target.closest('[data-act]');
     if (!el) return;
     var act = el.getAttribute('data-act');
@@ -866,6 +996,7 @@
     $('fPhone').value = c ? (c.phone || '') : '';
     $('fEmail').value = c ? (c.email || '') : '';
     $('fLinkedin').value = c ? (c.linkedin || '') : '';
+    $('fCat').value = c ? (c.category || '') : '';
     $('fFreq').value = c ? String(c.frequency) : '30';
     $('fLast').value = c ? (c.lastContact || '') : todayISO();
     $('fNotes').value = c ? (c.notes || '') : '';
@@ -879,6 +1010,7 @@
       phone: $('fPhone').value.trim(),
       email: $('fEmail').value.trim(),
       linkedin: $('fLinkedin').value.trim(),
+      category: $('fCat').value,
       frequency: parseInt($('fFreq').value, 10),
       lastContact: $('fLast').value || todayISO(),
       notes: $('fNotes').value.trim()
@@ -953,6 +1085,7 @@
 
   $('confirmImport').addEventListener('click', function () {
     var freq = parseInt($('importFreq').value, 10);
+    var cat = $('importCat').value;
     var added = 0;
     pendingImport.forEach(function (p) {
       if (!p.checked || p.dup) return;
@@ -963,6 +1096,7 @@
         email: p.item.email || '',
         linkedin: p.item.linkedin || '',
         notes: p.item.notes || '',
+        category: cat,
         frequency: freq,
         lastContact: todayISO()
       });
@@ -1014,12 +1148,12 @@
 
   $('emptyDemo').addEventListener('click', function () {
     contacts = [
-      { id: uid(), name: 'Marie Dupont', phone: '+33 6 12 34 56 78', email: 'marie@example.com', linkedin: 'https://www.linkedin.com/in/mariedupont', notes: 'Cousine — anniversaire en mars', frequency: 30, lastContact: isoDaysAgo(52) },
-      { id: uid(), name: 'Paul Martin', phone: '+33 6 98 76 54 32', email: '', linkedin: '', notes: 'Ami de fac', frequency: 90, lastContact: isoDaysAgo(140) },
-      { id: uid(), name: 'Sophie Bernard', phone: '+33 7 11 22 33 44', email: 'sophie.b@example.com', linkedin: 'https://www.linkedin.com/in/sophiebernard', notes: 'Ex-collègue — Directrice produit', frequency: 180, lastContact: isoDaysAgo(95) },
-      { id: uid(), name: 'Karim Haddad', phone: '+33 6 55 44 33 22', email: '', linkedin: '', notes: '', frequency: 60, lastContact: isoDaysAgo(12) },
-      { id: uid(), name: 'Claire Rousseau', phone: '', email: 'claire@example.com', linkedin: 'https://www.linkedin.com/in/clairerousseau', notes: 'Mentor', frequency: 90, lastContact: isoDaysAgo(30) },
-      { id: uid(), name: 'Antoine Lefevre', phone: '+33 6 10 20 30 40', email: '', linkedin: '', notes: 'Voisin devenu ami', frequency: 30, lastContact: isoDaysAgo(8) }
+      { id: uid(), name: 'Marie Dupont', phone: '+33 6 12 34 56 78', email: 'marie@example.com', linkedin: 'https://www.linkedin.com/in/mariedupont', notes: 'Cousine — anniversaire en mars', category: 'famille', frequency: 30, lastContact: isoDaysAgo(40) },
+      { id: uid(), name: 'Paul Martin', phone: '+33 6 98 76 54 32', email: '', linkedin: '', notes: 'Ami de fac', category: 'ami', frequency: 90, lastContact: isoDaysAgo(150) },
+      { id: uid(), name: 'Sophie Bernard', phone: '+33 7 11 22 33 44', email: 'sophie.b@example.com', linkedin: 'https://www.linkedin.com/in/sophiebernard', notes: 'Ex-collègue — Directrice produit', category: 'pro', frequency: 180, lastContact: isoDaysAgo(95) },
+      { id: uid(), name: 'Karim Haddad', phone: '+33 6 55 44 33 22', email: '', linkedin: '', notes: '', category: 'ami', frequency: 60, lastContact: isoDaysAgo(12) },
+      { id: uid(), name: 'Claire Rousseau', phone: '', email: 'claire@example.com', linkedin: 'https://www.linkedin.com/in/clairerousseau', notes: 'Mentor', category: 'reseau', frequency: 90, lastContact: isoDaysAgo(30) },
+      { id: uid(), name: 'Antoine Lefevre', phone: '+33 6 10 20 30 40', email: '', linkedin: '', notes: 'Voisin devenu ami', category: 'ami', frequency: 30, lastContact: isoDaysAgo(8) }
     ];
     isDemo = true;
     localStorage.setItem(DEMO_KEY, '1');
