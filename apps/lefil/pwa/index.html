@@ -1,0 +1,1320 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Le Fil — gardez le lien avec ceux qui comptent. Rappels d'appels par fréquence, import contacts (.vcf) et LinkedIn.">
+<title>Le Fil — Renouer le contact</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#106B52" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131A16" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Le Fil">
+</head>
+<body>
+<style>
+  :root {
+    --bg: #F6F5F1;
+    --surface: #FFFFFF;
+    --ink: #1F2823;
+    --muted: #5C685F;
+    --line: #E3E1D8;
+    --accent: #106B52;
+    --accent-soft: #E3F0EA;
+    --on-accent: #F2FBF7;
+    --warn: #A85B12;
+    --warn-bg: #F7E9D8;
+    --ok: #4C7A62;
+    --wa: #178A4C;
+    --late2: #B03A2E;
+    --late2-bg: #F5DCD8;
+    --cat-pro: #3862B8;
+    --cat-ami: #2A7F8F;
+    --cat-fam: #B84A6E;
+    --cat-res: #7A4FB8;
+    --shadow: 0 1px 3px rgba(31, 40, 35, 0.08);
+    --radius: 10px;
+    --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
+    --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #131A16;
+      --surface: #1B241F;
+      --ink: #E8ECE7;
+      --muted: #93A096;
+      --line: #2B362F;
+      --accent: #4CC29A;
+      --accent-soft: #1E332A;
+      --on-accent: #0D1F18;
+      --warn: #E0A35C;
+      --warn-bg: #362A18;
+      --ok: #7FB694;
+      --wa: #3FD07C;
+      --late2: #E58074;
+      --late2-bg: #3A211E;
+      --cat-pro: #8FB0EE;
+      --cat-ami: #6FC7D6;
+      --cat-fam: #E890AC;
+      --cat-res: #BBA0E8;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    }
+  }
+  :root[data-theme="light"] {
+    --bg: #F6F5F1;
+    --surface: #FFFFFF;
+    --ink: #1F2823;
+    --muted: #5C685F;
+    --line: #E3E1D8;
+    --accent: #106B52;
+    --accent-soft: #E3F0EA;
+    --on-accent: #F2FBF7;
+    --warn: #A85B12;
+    --warn-bg: #F7E9D8;
+    --ok: #4C7A62;
+    --wa: #178A4C;
+    --late2: #B03A2E;
+    --late2-bg: #F5DCD8;
+    --cat-pro: #3862B8;
+    --cat-ami: #2A7F8F;
+    --cat-fam: #B84A6E;
+    --cat-res: #7A4FB8;
+    --shadow: 0 1px 3px rgba(31, 40, 35, 0.08);
+  }
+  :root[data-theme="dark"] {
+    --bg: #131A16;
+    --surface: #1B241F;
+    --ink: #E8ECE7;
+    --muted: #93A096;
+    --line: #2B362F;
+    --accent: #4CC29A;
+    --accent-soft: #1E332A;
+    --on-accent: #0D1F18;
+    --warn: #E0A35C;
+    --warn-bg: #362A18;
+    --ok: #7FB694;
+    --wa: #3FD07C;
+    --late2: #E58074;
+    --late2-bg: #3A211E;
+    --cat-pro: #8FB0EE;
+    --cat-ami: #6FC7D6;
+    --cat-fam: #E890AC;
+    --cat-res: #BBA0E8;
+    --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 24px 16px 80px;
+  }
+
+  header.app { margin: 16px 0 28px; }
+  .wordmark {
+    font-family: var(--serif);
+    font-style: italic;
+    font-weight: 600;
+    font-size: 2.4rem;
+    letter-spacing: -0.01em;
+    margin: 0;
+    text-wrap: balance;
+  }
+  .wordmark .thread {
+    color: var(--accent);
+  }
+  .tagline {
+    color: var(--muted);
+    margin: 4px 0 0;
+    font-size: 1rem;
+  }
+
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 28px;
+  }
+  .tile {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    box-shadow: var(--shadow);
+  }
+  .tile .num {
+    font-family: var(--serif);
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+  .tile .num.alert { color: var(--warn); }
+  .tile .num.good { color: var(--ok); }
+  .tile .lbl {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  h2.section {
+    font-family: var(--serif);
+    font-size: 1.35rem;
+    font-weight: 700;
+    margin: 32px 0 12px;
+    text-wrap: balance;
+  }
+  h2.section .count {
+    color: var(--muted);
+    font-weight: 400;
+    font-size: 1.05rem;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    position: relative;
+  }
+  .card.overdue { border-left: 4px solid var(--warn); }
+  .card .row1 {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .card .name {
+    font-weight: 600;
+    font-size: 1.05rem;
+  }
+  .badge {
+    font-size: 0.78rem;
+    font-variant-numeric: tabular-nums;
+    padding: 2px 9px;
+    border-radius: 99px;
+    white-space: nowrap;
+  }
+  .badge.late { background: var(--warn-bg); color: var(--warn); font-weight: 600; }
+  .badge.fine { background: var(--accent-soft); color: var(--accent); }
+  .badge.late2 { background: var(--late2-bg); color: var(--late2); font-weight: 700; }
+  .card.overdue2 { border-left-color: var(--late2); }
+
+  .cat-fam { --cat: var(--cat-fam); }
+  .cat-ami { --cat: var(--cat-ami); }
+  .cat-pro { --cat: var(--cat-pro); }
+  .cat-res { --cat: var(--cat-res); }
+  .chip-cat {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    padding: 1px 8px;
+    border-radius: 99px;
+    white-space: nowrap;
+    vertical-align: middle;
+    color: var(--cat);
+    background: color-mix(in srgb, var(--cat) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--cat) 35%, transparent);
+  }
+  .filters {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin: 0 0 18px;
+  }
+  .fchip {
+    font-size: 0.82rem;
+    padding: 4px 13px;
+    border-radius: 99px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .fchip:hover { border-color: var(--cat, var(--accent)); color: var(--cat, var(--accent)); }
+  .fchip[aria-pressed="true"] {
+    border-color: var(--cat, var(--accent));
+    color: var(--cat, var(--accent));
+    background: color-mix(in srgb, var(--cat, var(--accent)) 10%, transparent);
+    font-weight: 600;
+  }
+  .card .meta {
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin-top: 2px;
+    font-variant-numeric: tabular-nums;
+  }
+  .card .hint {
+    font-size: 0.85rem;
+    margin-top: 6px;
+  }
+  .card .hint .k { color: var(--muted); }
+  .card .hint.reason { color: var(--accent); font-weight: 500; }
+  .card .acts {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+
+  button, .btn {
+    font: inherit;
+    font-size: 0.88rem;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    padding: 7px 14px;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  button:hover, .btn:hover { border-color: var(--accent); }
+  button:focus-visible, .btn:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: var(--on-accent);
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+  .btn-primary:hover { filter: brightness(1.08); }
+  .btn-wa {
+    color: var(--wa);
+    border-color: var(--wa);
+    font-weight: 600;
+  }
+  .btn-wa::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--wa);
+  }
+  .btn-wa:hover { background: color-mix(in srgb, var(--wa) 10%, transparent); border-color: var(--wa); }
+  .btn-quiet {
+    border-color: transparent;
+    background: transparent;
+    color: var(--muted);
+    padding: 7px 8px;
+  }
+  .btn-quiet:hover { color: var(--ink); border-color: var(--line); }
+
+  .toolbar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 20px 0 4px;
+  }
+
+  .contact-line {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 4px;
+    border-bottom: 1px solid var(--line);
+    flex-wrap: wrap;
+  }
+  .contact-line:last-child { border-bottom: none; }
+  .contact-line .who { flex: 1 1 180px; min-width: 0; }
+  .contact-line .who .nm { font-weight: 600; }
+  .contact-line .who .sub {
+    color: var(--muted);
+    font-size: 0.82rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .contact-line select.freq {
+    font: inherit;
+    font-size: 0.85rem;
+    padding: 5px 8px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .listbox {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 4px 14px;
+  }
+
+  .empty {
+    background: var(--surface);
+    border: 1px dashed var(--line);
+    border-radius: var(--radius);
+    padding: 36px 24px;
+    text-align: center;
+    color: var(--muted);
+  }
+  .empty h3 {
+    font-family: var(--serif);
+    color: var(--ink);
+    font-size: 1.3rem;
+    margin: 0 0 8px;
+  }
+  .empty p { margin: 0 0 18px; max-width: 42ch; margin-inline: auto; }
+  .empty .acts { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+  .demo-note {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 0.85rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .demo-note button { font-size: 0.8rem; padding: 4px 10px; }
+
+  dialog {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface);
+    color: var(--ink);
+    padding: 0;
+    max-width: min(560px, calc(100vw - 32px));
+    width: 100%;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.25);
+  }
+  dialog::backdrop { background: rgba(15, 22, 18, 0.45); }
+  dialog .dlg-body { padding: 22px 22px 18px; }
+  dialog h3 {
+    font-family: var(--serif);
+    font-size: 1.3rem;
+    margin: 0 0 14px;
+  }
+  .field { margin-bottom: 12px; }
+  .sugg {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin: 2px 0 6px;
+  }
+  .schip {
+    font-size: 0.78rem;
+    padding: 3px 10px;
+    border-radius: 99px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .schip:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .field label {
+    display: block;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .field input, .field select, .field textarea {
+    width: 100%;
+    font: inherit;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink);
+  }
+  .field-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .dlg-acts {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 14px 22px 20px;
+    border-top: 1px solid var(--line);
+  }
+  .dlg-acts .danger { color: var(--warn); margin-right: auto; }
+
+  .import-list {
+    max-height: 300px;
+    overflow-y: auto;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    margin-bottom: 12px;
+  }
+  .import-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--line);
+    cursor: pointer;
+  }
+  .import-item:last-child { border-bottom: none; }
+  .import-item input[type="checkbox"] { accent-color: var(--accent); width: 17px; height: 17px; }
+  .import-item .d { font-size: 0.8rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .import-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+
+  footer.app {
+    margin-top: 48px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 0.82rem;
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  footer.app button { font-size: 0.8rem; }
+
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: var(--bg);
+    padding: 10px 20px;
+    border-radius: 99px;
+    font-size: 0.9rem;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+    z-index: 50;
+  }
+  .toast.show { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) {
+    .toast { transition: none; }
+  }
+  @media (max-width: 480px) {
+    .tiles { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .tile { padding: 10px 10px; }
+    .tile .num { font-size: 1.5rem; }
+    .field-grid { grid-template-columns: 1fr; }
+  }
+</style>
+
+<div class="wrap">
+  <header class="app">
+    <h1 class="wordmark">Le <span class="thread">Fil</span></h1>
+    <p class="tagline">Gardez le lien avec ceux qui comptent — l'appli vous dit qui rappeler, et quand.</p>
+  </header>
+
+  <div id="demoNote" class="demo-note" hidden>
+    <span>Vous regardez des données d'exemple.</span>
+    <button id="clearDemo">Effacer et démarrer avec mes contacts</button>
+  </div>
+
+  <div class="filters" id="catFilters" hidden>
+    <button class="fchip" data-filter="all" aria-pressed="true">Tous</button>
+    <button class="fchip cat-fam" data-filter="famille" aria-pressed="false">Famille</button>
+    <button class="fchip cat-ami" data-filter="ami" aria-pressed="false">Amis</button>
+    <button class="fchip cat-pro" data-filter="pro" aria-pressed="false">Pro</button>
+    <button class="fchip cat-res" data-filter="reseau" aria-pressed="false">Réseau</button>
+  </div>
+
+  <div class="tiles" id="tiles" hidden>
+    <div class="tile"><div class="num alert" id="tileOverdue">0</div><div class="lbl">À recontacter</div></div>
+    <div class="tile"><div class="num good" id="tileFine">0</div><div class="lbl">À jour</div></div>
+    <div class="tile"><div class="num" id="tileTotal">0</div><div class="lbl">Contacts suivis</div></div>
+  </div>
+
+  <div id="emptyState" class="empty" hidden>
+    <h3>Personne dans la liste pour l'instant</h3>
+    <p>Importez le carnet d'adresses de votre téléphone (fichier .vcf), vos connexions LinkedIn (.csv), ou ajoutez quelqu'un à la main. Chaque contact a sa fréquence : tous les mois, tous les 3 mois…</p>
+    <div class="acts">
+      <button class="btn-primary" id="emptyImportVcf">Importer mes contacts (.vcf)</button>
+      <button id="emptyDemo">Voir un exemple</button>
+    </div>
+  </div>
+
+  <section id="overdueSection" hidden>
+    <h2 class="section">À recontacter <span class="count" id="overdueCount"></span></h2>
+    <div id="overdueList"></div>
+  </section>
+
+  <section id="allSection" hidden>
+    <h2 class="section">Tous les contacts <span class="count" id="allCount"></span></h2>
+    <div class="toolbar">
+      <button class="btn-primary" id="addBtn">+ Ajouter un contact</button>
+      <button id="importVcfBtn">Importer .vcf</button>
+      <button id="importCsvBtn">LinkedIn .csv</button>
+    </div>
+    <div class="listbox" id="allList"></div>
+  </section>
+
+  <footer class="app">
+    <span>Vos données restent dans ce navigateur (rien n'est envoyé sur un serveur).</span>
+    <button class="btn-quiet" id="exportBtn">Exporter une sauvegarde</button>
+  </footer>
+</div>
+
+<input type="file" id="fileVcf" accept=".vcf,.vcard,text/vcard" hidden>
+<input type="file" id="fileCsv" accept=".csv,text/csv" hidden>
+
+<dialog id="editDlg">
+  <form method="dialog" id="editForm">
+    <div class="dlg-body">
+      <h3 id="editTitle">Ajouter un contact</h3>
+      <div class="field">
+        <label for="fName">Nom</label>
+        <input id="fName" required autocomplete="off">
+      </div>
+      <div class="field-grid">
+        <div class="field">
+          <label for="fPhone">Téléphone</label>
+          <input id="fPhone" type="tel" autocomplete="off" placeholder="+33 6 …">
+        </div>
+        <div class="field">
+          <label for="fEmail">E-mail</label>
+          <input id="fEmail" type="email" autocomplete="off">
+        </div>
+      </div>
+      <div class="field">
+        <label for="fLinkedin">Profil LinkedIn (URL)</label>
+        <input id="fLinkedin" type="url" autocomplete="off" placeholder="https://www.linkedin.com/in/…">
+      </div>
+      <div class="field-grid">
+        <div class="field">
+          <label for="fCat">Catégorie</label>
+          <select id="fCat">
+            <option value="">— Aucune —</option>
+            <option value="famille">Famille</option>
+            <option value="ami">Ami</option>
+            <option value="pro">Pro</option>
+            <option value="reseau">Réseau</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="fFreq">Reprendre contact tous les</label>
+          <select id="fFreq">
+            <option value="15">15 jours</option>
+            <option value="30" selected>30 jours (1 mois)</option>
+            <option value="60">60 jours (2 mois)</option>
+            <option value="90">90 jours (3 mois)</option>
+            <option value="180">180 jours (6 mois)</option>
+            <option value="365">365 jours (1 an)</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="fLast">Dernier contact</label>
+        <input id="fLast" type="date">
+      </div>
+      <div class="field">
+        <label for="fReason">Motif de rappel</label>
+        <div class="sugg" aria-label="Suggestions de motif">
+          <button type="button" class="schip" data-target="fReason" data-fill="Souhaiter son anniversaire">🎂 Anniversaire</button>
+          <button type="button" class="schip" data-target="fReason" data-fill="Prendre des nouvelles">📰 Nouvelles</button>
+          <button type="button" class="schip" data-target="fReason" data-fill="Féliciter">🎉 Féliciter</button>
+          <button type="button" class="schip" data-target="fReason" data-fill="Remercier">🙏 Remercier</button>
+          <button type="button" class="schip" data-target="fReason" data-fill="Organiser un café ou un déjeuner">☕ Café / déjeuner</button>
+          <button type="button" class="schip" data-target="fReason" data-fill="Relancer sur un sujet pro">💼 Relance pro</button>
+        </div>
+        <input id="fReason" autocomplete="off" placeholder="Pourquoi reprendre contact ? (anniversaire, projet, nouvelles…)">
+      </div>
+      <div class="field">
+        <label for="fTopic">Sujet de la dernière discussion</label>
+        <input id="fTopic" autocomplete="off" placeholder="De quoi avez-vous parlé la dernière fois ?">
+      </div>
+      <div class="field">
+        <label for="fNotes">Notes</label>
+        <textarea id="fNotes" rows="2" placeholder="Sujets à évoquer, contexte…"></textarea>
+      </div>
+    </div>
+    <div class="dlg-acts">
+      <button type="button" class="btn-quiet danger" id="deleteBtn" hidden>Supprimer</button>
+      <button type="button" class="btn-quiet" id="cancelEdit">Annuler</button>
+      <button type="submit" class="btn-primary" id="saveBtn">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="doneDlg">
+  <form method="dialog" id="doneForm">
+    <div class="dlg-body">
+      <h3 id="doneTitle">Contact noté</h3>
+      <div class="field">
+        <label for="dTopic">De quoi avez-vous parlé ? (optionnel)</label>
+        <textarea id="dTopic" rows="2" placeholder="ex : son nouveau travail, les vacances, le projet X…"></textarea>
+      </div>
+      <div class="field">
+        <label for="dReason">Motif du prochain contact (optionnel)</label>
+        <div class="sugg" aria-label="Suggestions de motif">
+          <button type="button" class="schip" data-target="dReason" data-fill="Souhaiter son anniversaire">🎂 Anniversaire</button>
+          <button type="button" class="schip" data-target="dReason" data-fill="Prendre des nouvelles">📰 Nouvelles</button>
+          <button type="button" class="schip" data-target="dReason" data-fill="Féliciter">🎉 Féliciter</button>
+          <button type="button" class="schip" data-target="dReason" data-fill="Remercier">🙏 Remercier</button>
+          <button type="button" class="schip" data-target="dReason" data-fill="Organiser un café ou un déjeuner">☕ Café / déjeuner</button>
+          <button type="button" class="schip" data-target="dReason" data-fill="Relancer sur un sujet pro">💼 Relance pro</button>
+        </div>
+        <input id="dReason" autocomplete="off" placeholder="ex : lui souhaiter son anniversaire, prendre des nouvelles du projet…">
+      </div>
+    </div>
+    <div class="dlg-acts">
+      <button type="button" class="btn-quiet" id="skipDone">Juste noter la date</button>
+      <button type="submit" class="btn-primary">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="importDlg">
+  <div class="dlg-body">
+    <h3 id="importTitle">Contacts trouvés</h3>
+    <div class="import-head">
+      <span id="importSummary"></span>
+      <button type="button" class="btn-quiet" id="toggleAll">Tout décocher</button>
+    </div>
+    <div class="import-list" id="importList"></div>
+    <div class="field">
+      <label for="importFreq">Fréquence appliquée aux contacts cochés</label>
+      <select id="importFreq">
+        <option value="30">Tous les 30 jours (1 mois)</option>
+        <option value="60">Tous les 60 jours (2 mois)</option>
+        <option value="90" selected>Tous les 90 jours (3 mois)</option>
+        <option value="180">Tous les 180 jours (6 mois)</option>
+        <option value="365">Tous les 365 jours (1 an)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="importCat">Catégorie appliquée aux contacts cochés</label>
+      <select id="importCat">
+        <option value="">— Aucune —</option>
+        <option value="famille">Famille</option>
+        <option value="ami">Ami</option>
+        <option value="pro">Pro</option>
+        <option value="reseau">Réseau</option>
+      </select>
+    </div>
+  </div>
+  <div class="dlg-acts">
+    <button type="button" class="btn-quiet" id="cancelImport">Annuler</button>
+    <button type="button" class="btn-primary" id="confirmImport">Ajouter la sélection</button>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var STORE_KEY = 'lefil.contacts.v1';
+  var DEMO_KEY = 'lefil.demo.v1';
+  var DAY = 86400000;
+
+  /* ---------- state ---------- */
+
+  function load() {
+    try {
+      return JSON.parse(localStorage.getItem(STORE_KEY)) || [];
+    } catch (e) { return []; }
+  }
+  function save() {
+    localStorage.setItem(STORE_KEY, JSON.stringify(contacts));
+  }
+  var contacts = load();
+  var isDemo = localStorage.getItem(DEMO_KEY) === '1';
+  var editingId = null;
+  var pendingImport = [];
+  var catFilter = 'all';
+
+  function uid() {
+    return (window.crypto && crypto.randomUUID)
+      ? crypto.randomUUID()
+      : 'c' + Date.now() + Math.random().toString(36).slice(2, 8);
+  }
+
+  function todayISO() {
+    var d = new Date();
+    return d.getFullYear() + '-' +
+      String(d.getMonth() + 1).padStart(2, '0') + '-' +
+      String(d.getDate()).padStart(2, '0');
+  }
+
+  function daysSince(iso) {
+    if (!iso) return null;
+    var then = new Date(iso + 'T12:00:00');
+    var now = new Date();
+    return Math.floor((now - then) / DAY);
+  }
+
+  // WhatsApp links (wa.me) need the number in international format,
+  // digits only, no leading + or 00. A 10-digit local number starting
+  // with 0 is assumed to be French (+33).
+  function waDigits(phone) {
+    if (!phone) return null;
+    var digits = phone.replace(/[^\d+]/g, '');
+    if (digits.indexOf('+') === 0) return digits.slice(1);
+    if (digits.indexOf('00') === 0) return digits.slice(2);
+    if (digits.charAt(0) === '0' && digits.length === 10) return '33' + digits.slice(1);
+    return digits.length >= 8 ? digits : null;
+  }
+
+  var CATS = {
+    famille: { label: 'Famille', cls: 'cat-fam' },
+    ami: { label: 'Ami', cls: 'cat-ami' },
+    pro: { label: 'Pro', cls: 'cat-pro' },
+    reseau: { label: 'Réseau', cls: 'cat-res' }
+  };
+  function catChip(c) {
+    var cat = CATS[c.category];
+    if (!cat) return '';
+    return ' <span class="chip-cat ' + cat.cls + '">' + cat.label + '</span>';
+  }
+
+  function normName(s) {
+    return (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
+  }
+
+  /* ---------- vCard parsing ---------- */
+
+  function parseVcf(text) {
+    var lines = text.split(/\r\n|\r|\n/);
+    var unfolded = [];
+    lines.forEach(function (line) {
+      if ((line.charAt(0) === ' ' || line.charAt(0) === '\t') && unfolded.length) {
+        unfolded[unfolded.length - 1] += line.slice(1);
+      } else {
+        unfolded.push(line);
+      }
+    });
+    var out = [];
+    var cur = null;
+    unfolded.forEach(function (line) {
+      var t = line.trim();
+      if (!t) return;
+      if (/^BEGIN:VCARD$/i.test(t)) { cur = { name: '', phone: '', email: '' }; return; }
+      if (/^END:VCARD$/i.test(t)) {
+        if (cur && (cur.name || cur.phone || cur.email)) out.push(cur);
+        cur = null;
+        return;
+      }
+      if (!cur) return;
+      var ci = t.indexOf(':');
+      if (ci === -1) return;
+      var rawKey = t.slice(0, ci);
+      var value = t.slice(ci + 1);
+      var parts = rawKey.split(';');
+      var key = parts[0].toUpperCase();
+      var isB64 = parts.some(function (p) { return /^ENCODING=(BASE64|B)$/i.test(p); });
+      if (isB64) return;
+      if (key === 'FN') cur.name = value.trim();
+      else if (key === 'N' && !cur.name) {
+        cur.name = value.split(';').filter(Boolean).reverse().join(' ').trim();
+      }
+      else if (key === 'TEL' && !cur.phone) cur.phone = value.trim();
+      else if (key === 'EMAIL' && !cur.email) cur.email = value.trim();
+    });
+    return out;
+  }
+
+  /* ---------- CSV parsing (LinkedIn connections export) ---------- */
+
+  function parseCsvRows(text) {
+    var rows = [], row = [], field = '', inQ = false;
+    for (var i = 0; i < text.length; i++) {
+      var c = text[i];
+      if (inQ) {
+        if (c === '"') {
+          if (text[i + 1] === '"') { field += '"'; i++; }
+          else inQ = false;
+        } else field += c;
+      } else {
+        if (c === '"') inQ = true;
+        else if (c === ',') { row.push(field); field = ''; }
+        else if (c === '\n') { row.push(field); rows.push(row); row = []; field = ''; }
+        else if (c === '\r') { /* skip */ }
+        else field += c;
+      }
+    }
+    if (field || row.length) { row.push(field); rows.push(row); }
+    return rows;
+  }
+
+  function parseLinkedinCsv(text) {
+    var rows = parseCsvRows(text);
+    var headerIdx = -1;
+    for (var i = 0; i < rows.length; i++) {
+      if (rows[i].some(function (c) { return /first name/i.test(c); })) { headerIdx = i; break; }
+    }
+    if (headerIdx === -1) return [];
+    var header = rows[headerIdx].map(function (h) { return h.trim().toLowerCase(); });
+    function col(name) { return header.indexOf(name); }
+    var iFirst = col('first name'), iLast = col('last name'),
+        iUrl = col('url'), iEmail = col('email address'),
+        iCompany = col('company'), iPosition = col('position');
+    var out = [];
+    rows.slice(headerIdx + 1).forEach(function (r) {
+      var first = iFirst >= 0 ? (r[iFirst] || '').trim() : '';
+      var last = iLast >= 0 ? (r[iLast] || '').trim() : '';
+      var name = (first + ' ' + last).trim();
+      if (!name) return;
+      var notesBits = [];
+      if (iPosition >= 0 && r[iPosition]) notesBits.push(r[iPosition].trim());
+      if (iCompany >= 0 && r[iCompany]) notesBits.push(r[iCompany].trim());
+      out.push({
+        name: name,
+        email: iEmail >= 0 ? (r[iEmail] || '').trim() : '',
+        linkedin: iUrl >= 0 ? (r[iUrl] || '').trim() : '',
+        notes: notesBits.join(' · ')
+      });
+    });
+    return out;
+  }
+
+  /* ---------- rendering ---------- */
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function frDays(n) {
+    if (n === 0) return "aujourd'hui";
+    if (n === 1) return 'hier';
+    return 'il y a ' + n + ' j';
+  }
+
+  function overdueInfo(c) {
+    var d = daysSince(c.lastContact);
+    if (d === null) return { late: true, level: 1, days: null, over: null };
+    var late = d >= c.frequency;
+    return {
+      late: late,
+      level: !late ? 0 : (d >= c.frequency * 1.5 ? 2 : 1),
+      days: d,
+      over: d - c.frequency
+    };
+  }
+
+  function render() {
+    var hasContacts = contacts.length > 0;
+    $('emptyState').hidden = hasContacts;
+    $('tiles').hidden = !hasContacts;
+    $('allSection').hidden = !hasContacts;
+    $('demoNote').hidden = !(isDemo && hasContacts);
+    $('catFilters').hidden = !hasContacts;
+    document.querySelectorAll('#catFilters .fchip').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-filter') === catFilter));
+    });
+
+    if (!hasContacts) {
+      $('overdueSection').hidden = true;
+      return;
+    }
+
+    var visible = contacts.filter(function (c) {
+      return catFilter === 'all' || c.category === catFilter;
+    });
+
+    var overdue = [];
+    var fine = 0;
+    visible.forEach(function (c) {
+      var info = overdueInfo(c);
+      if (info.late) overdue.push({ c: c, info: info });
+      else fine++;
+    });
+    overdue.sort(function (a, b) { return (b.info.over || 9999) - (a.info.over || 9999); });
+
+    $('tileOverdue').textContent = overdue.length;
+    $('tileOverdue').className = 'num ' + (overdue.length > 0 ? 'alert' : 'good');
+    $('tileFine').textContent = fine;
+    $('tileTotal').textContent = visible.length;
+
+    var os = $('overdueSection');
+    os.hidden = overdue.length === 0;
+    $('overdueCount').textContent = overdue.length ? '· ' + overdue.length : '';
+    $('overdueList').innerHTML = overdue.map(function (o) {
+      var c = o.c, info = o.info;
+      var when = info.days === null
+        ? 'jamais contacté depuis l’ajout'
+        : 'dernier contact ' + frDays(info.days);
+      var badge = info.days === null
+        ? 'à contacter'
+        : '+' + info.over + ' j de retard';
+      var badgeCls = info.level === 2 ? 'late2' : 'late';
+      var cardCls = info.level === 2 ? 'card overdue overdue2' : 'card overdue';
+      var acts = '';
+      if (c.phone) acts += '<a class="btn btn-primary" href="tel:' + esc(c.phone.replace(/[^+\d]/g, '')) + '">📞 Appeler</a>';
+      var wa = waDigits(c.phone);
+      if (wa) acts += '<a class="btn btn-wa" href="https://wa.me/' + esc(wa) + '" target="_blank" rel="noopener" title="Ouvre la conversation WhatsApp — l’appel est à un tap de là">WhatsApp</a>';
+      if (c.linkedin) acts += '<a class="btn" href="' + esc(c.linkedin) + '" target="_blank" rel="noopener">LinkedIn ↗</a>';
+      acts += '<button data-act="done" data-id="' + esc(c.id) + '">✓ Contacté</button>';
+      acts += '<button class="btn-quiet" data-act="edit" data-id="' + esc(c.id) + '">Modifier</button>';
+      var hints = '';
+      if (c.lastTopic) hints += '<div class="hint"><span class="k">Dernière discussion :</span> ' + esc(c.lastTopic) + '</div>';
+      if (c.reminderReason) hints += '<div class="hint reason"><span class="k">Motif :</span> ' + esc(c.reminderReason) + '</div>';
+      return '<div class="' + cardCls + '">' +
+        '<div class="row1"><span class="name">' + esc(c.name) + catChip(c) + '</span>' +
+        '<span class="badge ' + badgeCls + '">' + esc(badge) + '</span></div>' +
+        '<div class="meta">' + esc(when) + ' · objectif : tous les ' + c.frequency + ' j' +
+        (c.notes ? ' · ' + esc(c.notes) : '') + '</div>' +
+        hints +
+        '<div class="acts">' + acts + '</div></div>';
+    }).join('');
+
+    var sorted = visible.slice().sort(function (a, b) {
+      return normName(a.name).localeCompare(normName(b.name), 'fr');
+    });
+    $('allCount').textContent = '· ' + visible.length;
+    $('allList').innerHTML = sorted.map(function (c) {
+      var info = overdueInfo(c);
+      var status = !info.late
+        ? '<span class="badge fine">à jour</span>'
+        : (info.level === 2
+          ? '<span class="badge late2">très en retard</span>'
+          : '<span class="badge late">en retard</span>');
+      var sub = [];
+      if (c.phone) sub.push(c.phone);
+      if (info.days !== null) sub.push('contacté ' + frDays(info.days));
+      if (c.reminderReason) sub.push('motif : ' + c.reminderReason);
+      return '<div class="contact-line">' +
+        '<div class="who"><div class="nm">' + esc(c.name) + catChip(c) + ' ' + status + '</div>' +
+        '<div class="sub">' + esc(sub.join(' · ') || '—') + '</div></div>' +
+        '<select class="freq" data-act="freq" data-id="' + esc(c.id) + '" aria-label="Fréquence pour ' + esc(c.name) + '">' +
+        [15, 30, 60, 90, 180, 365].map(function (v) {
+          return '<option value="' + v + '"' + (c.frequency === v ? ' selected' : '') + '>' + v + ' j</option>';
+        }).join('') +
+        '</select>' +
+        '<button data-act="done" data-id="' + esc(c.id) + '" title="Marquer comme contacté aujourd’hui">✓</button>' +
+        '<button class="btn-quiet" data-act="edit" data-id="' + esc(c.id) + '">Modifier</button>' +
+        '</div>';
+    }).join('');
+  }
+
+  /* ---------- toast ---------- */
+
+  var toastTimer = null;
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2400);
+  }
+
+  /* ---------- actions ---------- */
+
+  function findContact(id) {
+    return contacts.find(function (c) { return c.id === id; });
+  }
+
+  var doneTargetId = null;
+  function markDone(id) {
+    var c = findContact(id);
+    if (!c) return;
+    doneTargetId = id;
+    $('doneTitle').textContent = 'Contacté : ' + c.name;
+    $('dTopic').value = '';
+    $('dReason').value = c.reminderReason || '';
+    $('doneDlg').showModal();
+    $('dTopic').focus();
+  }
+
+  function applyDone(withDetails) {
+    var c = findContact(doneTargetId);
+    if (!c) return;
+    c.lastContact = todayISO();
+    if (withDetails) {
+      var topic = $('dTopic').value.trim();
+      if (topic) c.lastTopic = topic;
+      c.reminderReason = $('dReason').value.trim();
+    }
+    save();
+    render();
+    toast('Contact avec ' + c.name + ' noté — à dans ' + c.frequency + ' jours !');
+  }
+
+  $('doneForm').addEventListener('submit', function () { applyDone(true); });
+  $('skipDone').addEventListener('click', function () {
+    applyDone(false);
+    $('doneDlg').close();
+  });
+
+  document.addEventListener('click', function (e) {
+    var sc = e.target.closest('.schip[data-fill]');
+    if (sc) {
+      var input = $(sc.getAttribute('data-target'));
+      if (input) {
+        input.value = sc.getAttribute('data-fill');
+        input.focus();
+      }
+      return;
+    }
+    var f = e.target.closest('.fchip[data-filter]');
+    if (f) {
+      catFilter = f.getAttribute('data-filter');
+      render();
+      return;
+    }
+    var el = e.target.closest('[data-act]');
+    if (!el) return;
+    var act = el.getAttribute('data-act');
+    var id = el.getAttribute('data-id');
+    if (act === 'done') markDone(id);
+    else if (act === 'edit') openEdit(id);
+  });
+
+  document.addEventListener('change', function (e) {
+    var el = e.target.closest('select[data-act="freq"]');
+    if (!el) return;
+    var c = findContact(el.getAttribute('data-id'));
+    if (!c) return;
+    c.frequency = parseInt(el.value, 10);
+    save();
+    render();
+    toast(c.name + ' : tous les ' + c.frequency + ' jours');
+  });
+
+  /* ---------- edit dialog ---------- */
+
+  function openEdit(id) {
+    editingId = id || null;
+    var c = id ? findContact(id) : null;
+    $('editTitle').textContent = c ? 'Modifier le contact' : 'Ajouter un contact';
+    $('deleteBtn').hidden = !c;
+    $('fName').value = c ? c.name : '';
+    $('fPhone').value = c ? (c.phone || '') : '';
+    $('fEmail').value = c ? (c.email || '') : '';
+    $('fLinkedin').value = c ? (c.linkedin || '') : '';
+    $('fCat').value = c ? (c.category || '') : '';
+    $('fFreq').value = c ? String(c.frequency) : '30';
+    $('fLast').value = c ? (c.lastContact || '') : todayISO();
+    $('fReason').value = c ? (c.reminderReason || '') : '';
+    $('fTopic').value = c ? (c.lastTopic || '') : '';
+    $('fNotes').value = c ? (c.notes || '') : '';
+    $('editDlg').showModal();
+    $('fName').focus();
+  }
+
+  $('editForm').addEventListener('submit', function () {
+    var data = {
+      name: $('fName').value.trim(),
+      phone: $('fPhone').value.trim(),
+      email: $('fEmail').value.trim(),
+      linkedin: $('fLinkedin').value.trim(),
+      category: $('fCat').value,
+      frequency: parseInt($('fFreq').value, 10),
+      lastContact: $('fLast').value || todayISO(),
+      reminderReason: $('fReason').value.trim(),
+      lastTopic: $('fTopic').value.trim(),
+      notes: $('fNotes').value.trim()
+    };
+    if (!data.name) return;
+    if (editingId) {
+      var c = findContact(editingId);
+      if (c) Object.assign(c, data);
+      toast(data.name + ' mis à jour');
+    } else {
+      data.id = uid();
+      contacts.push(data);
+      toast(data.name + ' ajouté');
+    }
+    save();
+    render();
+  });
+
+  $('cancelEdit').addEventListener('click', function () { $('editDlg').close(); });
+  $('deleteBtn').addEventListener('click', function () {
+    if (!editingId) return;
+    var c = findContact(editingId);
+    if (c && !confirm('Supprimer ' + c.name + ' de la liste ?')) return;
+    contacts = contacts.filter(function (x) { return x.id !== editingId; });
+    save();
+    render();
+    $('editDlg').close();
+    toast('Contact supprimé');
+  });
+  $('addBtn').addEventListener('click', function () { openEdit(null); });
+
+  /* ---------- import flow ---------- */
+
+  function openImportReview(items, sourceLabel) {
+    var existing = {};
+    contacts.forEach(function (c) { existing[normName(c.name)] = true; });
+    pendingImport = items.filter(function (it) { return it.name; }).map(function (it) {
+      return { item: it, dup: !!existing[normName(it.name)], checked: !existing[normName(it.name)] };
+    });
+    if (!pendingImport.length) {
+      toast('Aucun contact lisible dans ce fichier');
+      return;
+    }
+    var news = pendingImport.filter(function (p) { return !p.dup; }).length;
+    $('importTitle').textContent = sourceLabel;
+    $('importSummary').textContent = pendingImport.length + ' contact(s) trouvé(s), ' + news + ' nouveau(x)';
+    $('importList').innerHTML = pendingImport.map(function (p, i) {
+      var d = [p.item.phone, p.item.email, p.item.notes].filter(Boolean).join(' · ');
+      return '<label class="import-item">' +
+        '<input type="checkbox" data-imp="' + i + '"' + (p.checked ? ' checked' : '') + (p.dup ? ' disabled' : '') + '>' +
+        '<span><strong>' + esc(p.item.name) + '</strong>' + (p.dup ? ' <em>(déjà suivi)</em>' : '') +
+        (d ? '<div class="d">' + esc(d) + '</div>' : '') + '</span></label>';
+    }).join('');
+    $('importDlg').showModal();
+  }
+
+  $('importList').addEventListener('change', function (e) {
+    var cb = e.target.closest('input[data-imp]');
+    if (!cb) return;
+    pendingImport[parseInt(cb.getAttribute('data-imp'), 10)].checked = cb.checked;
+  });
+
+  $('toggleAll').addEventListener('click', function () {
+    var anyChecked = pendingImport.some(function (p) { return p.checked; });
+    pendingImport.forEach(function (p) { if (!p.dup) p.checked = !anyChecked; });
+    $('importList').querySelectorAll('input[data-imp]').forEach(function (cb) {
+      var p = pendingImport[parseInt(cb.getAttribute('data-imp'), 10)];
+      cb.checked = p.checked;
+    });
+    this.textContent = anyChecked ? 'Tout cocher' : 'Tout décocher';
+  });
+
+  $('confirmImport').addEventListener('click', function () {
+    var freq = parseInt($('importFreq').value, 10);
+    var cat = $('importCat').value;
+    var added = 0;
+    pendingImport.forEach(function (p) {
+      if (!p.checked || p.dup) return;
+      contacts.push({
+        id: uid(),
+        name: p.item.name,
+        phone: p.item.phone || '',
+        email: p.item.email || '',
+        linkedin: p.item.linkedin || '',
+        notes: p.item.notes || '',
+        category: cat,
+        frequency: freq,
+        lastContact: todayISO()
+      });
+      added++;
+    });
+    save();
+    render();
+    $('importDlg').close();
+    toast(added + ' contact(s) ajouté(s)');
+  });
+  $('cancelImport').addEventListener('click', function () { $('importDlg').close(); });
+
+  function readFile(input, handler) {
+    var f = input.files && input.files[0];
+    if (!f) return;
+    var reader = new FileReader();
+    reader.onload = function () { handler(String(reader.result)); };
+    reader.readAsText(f);
+    input.value = '';
+  }
+
+  $('fileVcf').addEventListener('change', function () {
+    readFile(this, function (text) {
+      openImportReview(parseVcf(text), 'Carnet d’adresses (.vcf)');
+    });
+  });
+  $('fileCsv').addEventListener('change', function () {
+    readFile(this, function (text) {
+      var items = parseLinkedinCsv(text);
+      if (!items.length) { toast('Format non reconnu — utilisez l’export "Connections" de LinkedIn'); return; }
+      openImportReview(items, 'Connexions LinkedIn (.csv)');
+    });
+  });
+
+  function pickVcf() { $('fileVcf').click(); }
+  function pickCsv() { $('fileCsv').click(); }
+  $('importVcfBtn').addEventListener('click', pickVcf);
+  $('emptyImportVcf').addEventListener('click', pickVcf);
+  $('importCsvBtn').addEventListener('click', pickCsv);
+
+  /* ---------- demo data ---------- */
+
+  function isoDaysAgo(n) {
+    var d = new Date(Date.now() - n * DAY);
+    return d.getFullYear() + '-' +
+      String(d.getMonth() + 1).padStart(2, '0') + '-' +
+      String(d.getDate()).padStart(2, '0');
+  }
+
+  $('emptyDemo').addEventListener('click', function () {
+    contacts = [
+      { id: uid(), name: 'Marie Dupont', phone: '+33 6 12 34 56 78', email: 'marie@example.com', linkedin: 'https://www.linkedin.com/in/mariedupont', notes: 'Cousine — anniversaire en mars', category: 'famille', frequency: 30, lastContact: isoDaysAgo(40), lastTopic: 'Les préparatifs de Noël en famille', reminderReason: 'Lui souhaiter son anniversaire (15 mars)' },
+      { id: uid(), name: 'Paul Martin', phone: '+33 6 98 76 54 32', email: '', linkedin: '', notes: 'Ami de fac', category: 'ami', frequency: 90, lastContact: isoDaysAgo(150), lastTopic: 'Son déménagement à Lyon', reminderReason: 'Savoir comment se passe le nouveau travail' },
+      { id: uid(), name: 'Sophie Bernard', phone: '+33 7 11 22 33 44', email: 'sophie.b@example.com', linkedin: 'https://www.linkedin.com/in/sophiebernard', notes: 'Ex-collègue — Directrice produit', category: 'pro', frequency: 180, lastContact: isoDaysAgo(95), reminderReason: 'Lui présenter mon nouveau projet' },
+      { id: uid(), name: 'Karim Haddad', phone: '+33 6 55 44 33 22', email: '', linkedin: '', notes: '', category: 'ami', frequency: 60, lastContact: isoDaysAgo(12) },
+      { id: uid(), name: 'Claire Rousseau', phone: '', email: 'claire@example.com', linkedin: 'https://www.linkedin.com/in/clairerousseau', notes: 'Mentor', category: 'reseau', frequency: 90, lastContact: isoDaysAgo(30), lastTopic: 'Ses conseils pour la suite de ma carrière' },
+      { id: uid(), name: 'Antoine Lefevre', phone: '+33 6 10 20 30 40', email: '', linkedin: '', notes: 'Voisin devenu ami', category: 'ami', frequency: 30, lastContact: isoDaysAgo(8) }
+    ];
+    isDemo = true;
+    localStorage.setItem(DEMO_KEY, '1');
+    save();
+    render();
+    toast('Données d’exemple chargées — explorez !');
+  });
+
+  $('clearDemo').addEventListener('click', function () {
+    contacts = [];
+    isDemo = false;
+    localStorage.removeItem(DEMO_KEY);
+    save();
+    render();
+  });
+
+  /* ---------- export backup ---------- */
+
+  $('exportBtn').addEventListener('click', function () {
+    var blob = new Blob([JSON.stringify(contacts, null, 2)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'lefil-contacts-' + todayISO() + '.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    toast('Sauvegarde téléchargée');
+  });
+
+  render();
+})();
+</script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+# Le Fil 📞
+
+**Gardez le lien avec ceux qui comptent.** Le Fil vous rappelle qui recontacter et quand — pour ne plus laisser filer les mois sans nouvelles des gens qu'on aime.
+
+**➡️ Utiliser l'application : https://reg10000.github.io/lefil/**
+
+## Fonctionnalités
+
+- **Import du carnet d'adresses** du téléphone (fichier `.vcf` — iOS, Android, Google Contacts)
+- **Import des connexions LinkedIn** (export CSV officiel) et lien de profil par contact
+- **Fréquence de rappel par contact** : de 15 jours à 1 an
+- **Codes couleurs** : ambre = en retard, rouge = très en retard ; catégories Famille / Amis / Pro / Réseau avec filtres
+- **Motif de rappel et sujet de la dernière discussion** pour reprendre la conversation naturellement
+- **Actions en un tap** : appeler, ouvrir WhatsApp, ouvrir LinkedIn, marquer comme contacté
+- **Installable** (PWA) : « Ajouter à l'écran d'accueil » et utilisable hors connexion
+
+## Confidentialité
+
+Vos données restent **dans votre navigateur** (localStorage). Aucun compte, aucun serveur, rien ne quitte votre appareil. Un bouton d'export permet de sauvegarder sa liste en JSON.
+
+## Développement
+
+Application en un seul fichier (`index.html`), sans dépendance ni build. `sw.js` et `manifest.webmanifest` fournissent le mode hors-ligne et l'installation.
