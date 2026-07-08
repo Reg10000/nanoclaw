@@ -12,6 +12,7 @@
     --warn: #A85B12;
     --warn-bg: #F7E9D8;
     --ok: #4C7A62;
+    --wa: #178A4C;
     --shadow: 0 1px 3px rgba(31, 40, 35, 0.08);
     --radius: 10px;
     --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
@@ -30,6 +31,7 @@
       --warn: #E0A35C;
       --warn-bg: #362A18;
       --ok: #7FB694;
+    --wa: #3FD07C;
       --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
     }
   }
@@ -45,6 +47,7 @@
     --warn: #A85B12;
     --warn-bg: #F7E9D8;
     --ok: #4C7A62;
+    --wa: #178A4C;
     --shadow: 0 1px 3px rgba(31, 40, 35, 0.08);
   }
   :root[data-theme="dark"] {
@@ -59,6 +62,7 @@
     --warn: #E0A35C;
     --warn-bg: #362A18;
     --ok: #7FB694;
+    --wa: #3FD07C;
     --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
   }
 
@@ -209,6 +213,19 @@
     font-weight: 600;
   }
   .btn-primary:hover { filter: brightness(1.08); }
+  .btn-wa {
+    color: var(--wa);
+    border-color: var(--wa);
+    font-weight: 600;
+  }
+  .btn-wa::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--wa);
+  }
+  .btn-wa:hover { background: color-mix(in srgb, var(--wa) 10%, transparent); border-color: var(--wa); }
   .btn-quiet {
     border-color: transparent;
     background: transparent;
@@ -580,6 +597,18 @@
     return Math.floor((now - then) / DAY);
   }
 
+  // WhatsApp links (wa.me) need the number in international format,
+  // digits only, no leading + or 00. A 10-digit local number starting
+  // with 0 is assumed to be French (+33).
+  function waDigits(phone) {
+    if (!phone) return null;
+    var digits = phone.replace(/[^\d+]/g, '');
+    if (digits.indexOf('+') === 0) return digits.slice(1);
+    if (digits.indexOf('00') === 0) return digits.slice(2);
+    if (digits.charAt(0) === '0' && digits.length === 10) return '33' + digits.slice(1);
+    return digits.length >= 8 ? digits : null;
+  }
+
   function normName(s) {
     return (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
   }
@@ -741,6 +770,8 @@
         : '+' + info.over + ' j de retard';
       var acts = '';
       if (c.phone) acts += '<a class="btn btn-primary" href="tel:' + esc(c.phone.replace(/[^+\d]/g, '')) + '">📞 Appeler</a>';
+      var wa = waDigits(c.phone);
+      if (wa) acts += '<a class="btn btn-wa" href="https://wa.me/' + esc(wa) + '" target="_blank" rel="noopener" title="Ouvre la conversation WhatsApp — l’appel est à un tap de là">WhatsApp</a>';
       if (c.linkedin) acts += '<a class="btn" href="' + esc(c.linkedin) + '" target="_blank" rel="noopener">LinkedIn ↗</a>';
       acts += '<button data-act="done" data-id="' + esc(c.id) + '">✓ Contacté</button>';
       acts += '<button class="btn-quiet" data-act="edit" data-id="' + esc(c.id) + '">Modifier</button>';
