@@ -15,7 +15,9 @@
 - **Recherche** dans la liste et dans l'import, **glisser-déposer** des fichiers, guide d'export intégré
 - **Sauvegarde** : export et import JSON de sa liste (changement d'appareil)
 - **Calendrier** : export .ics des échéances et anniversaires — les notifications natives du téléphone prennent le relais
-- **Messages prêts à envoyer** : WhatsApp et SMS s'ouvrent avec un brouillon adapté (anniversaire ou reprise de contact)
+- **Brouillons intelligents** : 2-3 propositions de message par contact (anniversaire, dernier sujet, motif ; tutoiement ou vouvoiement selon la catégorie) — un tap ouvre WhatsApp/SMS prêt à envoyer
+- **Journal automatique** : après un appel ou un message lancé depuis l'app, elle demande au retour « Vous avez échangé ? » et remplit le journal
+- **Ma semaine** : au-delà de 3 contacts en retard, l'app met en avant les 3 priorités et replie le reste
 - **Écran de bienvenue** au premier lancement, avec l'aide à l'installation iPhone/Android
 - **Journal de la relation** : historique des contacts (date + sujet) sur chaque fiche
 - **4 thèmes de couleurs** au choix (vert, corail, indigo, océan), clair et sombre

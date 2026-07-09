@@ -1,7 +1,7 @@
 // Le Fil — service worker : l'app reste utilisable hors connexion.
 // La page se met à jour dès que le réseau est disponible (network-first
 // pour la navigation, cache-first pour les assets versionnés).
-const CACHE = 'lefil-v5';
+const CACHE = 'lefil-v6';
 const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {

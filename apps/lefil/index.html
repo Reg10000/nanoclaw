@@ -482,6 +482,34 @@
     cursor: pointer;
   }
   .pal[aria-pressed="true"] { border-color: var(--ink); }
+  .week-hint {
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin: 0 0 8px;
+  }
+  details.more-overdue { margin-top: 4px; }
+  details.more-overdue summary {
+    cursor: pointer;
+    color: var(--accent);
+    font-size: 0.9rem;
+    font-weight: 600;
+    padding: 6px 0 10px;
+  }
+  .draft-option {
+    display: block;
+    width: 100%;
+    text-align: left;
+    margin-bottom: 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--ink);
+    cursor: pointer;
+    font-size: 0.9rem;
+    line-height: 1.4;
+  }
+  .draft-option:hover { border-color: var(--accent); }
   .field { margin-bottom: 12px; }
   .sugg {
     display: flex;
@@ -858,6 +886,27 @@
   </form>
 </dialog>
 
+<dialog id="msgDlg">
+  <div class="dlg-body">
+    <h3 id="msgTitle">Message</h3>
+    <p class="week-hint">Choisissez un brouillon — vous pourrez encore le modifier avant l'envoi :</p>
+    <div id="msgOptions"></div>
+  </div>
+  <div class="dlg-acts">
+    <button type="button" class="btn-quiet" id="cancelMsg">Annuler</button>
+  </div>
+</dialog>
+
+<dialog id="followDlg">
+  <div class="dlg-body">
+    <h3 id="followTitle">Vous avez échangé ?</h3>
+  </div>
+  <div class="dlg-acts">
+    <button type="button" class="btn-quiet" id="followNo">Pas encore</button>
+    <button type="button" class="btn-primary" id="followYes">Oui, noter ✓</button>
+  </div>
+</dialog>
+
 <dialog id="importDlg">
   <div class="dlg-body">
     <h3 id="importTitle">Contacts trouvés</h3>
@@ -1004,10 +1053,32 @@
   function firstNameOf(c) {
     return (c.name || '').trim().split(/\s+/)[0];
   }
-  function draftMessage(c, bdToday) {
-    if (bdToday) return 'Joyeux anniversaire ' + firstNameOf(c) + ' ! 🎂';
-    return 'Salut ' + firstNameOf(c) + ' ! Ça fait un moment qu\u2019on ne s\u2019est pas parlé — comment vas-tu ?';
+  function draftsFor(c, bdToday) {
+    var p = firstNameOf(c);
+    var formal = c.category === 'pro' || c.category === 'reseau';
+    var out = [];
+    if (bdToday) {
+      out.push(formal
+        ? 'Joyeux anniversaire ' + p + ' ! Je vous souhaite une excellente journée 🎂'
+        : 'Joyeux anniversaire ' + p + ' ! 🎂 J’espère que tu passes une super journée.');
+      out.push(formal
+        ? 'Bonjour ' + p + ', tous mes vœux pour votre anniversaire ! Au plaisir d’échanger bientôt.'
+        : 'Un an de plus ' + p + ' 🎉 Joyeux anniversaire ! On se fait un appel bientôt ?');
+      return out;
+    }
+    if (formal) {
+      out.push('Bonjour ' + p + ', j’espère que vous allez bien. Cela fait un moment — auriez-vous un créneau pour échanger prochainement ?');
+      if (c.lastTopic) out.push('Bonjour ' + p + ', je repensais à notre dernier échange (' + c.lastTopic + '). Seriez-vous disponible pour en reparler ?');
+      if (c.reminderReason) out.push('Bonjour ' + p + ', je me permets de revenir vers vous — ' + c.reminderReason.charAt(0).toLowerCase() + c.reminderReason.slice(1) + '. Quand seriez-vous disponible ?');
+      if (out.length < 3) out.push('Bonjour ' + p + ', je serais ravi de reprendre contact. Un café ou un appel un de ces jours ?');
+    } else {
+      out.push('Salut ' + p + ' ! Ça fait un moment qu’on ne s’est pas parlé — comment vas-tu ?');
+      if (c.lastTopic) out.push('Salut ' + p + ' ! Je repensais à notre discussion (' + c.lastTopic + ') — quoi de neuf depuis ?');
+      if (out.length < 3) out.push('Salut ' + p + ' ! Je pensais à toi. On se fait un appel ou un café bientôt ?');
+    }
+    return out.slice(0, 3);
   }
+
   function smsHref(phone, text) {
     var num = phone.replace(/[^+\d]/g, '');
     // iOS uses '&' before body, Android uses '?'
@@ -1216,7 +1287,7 @@
     var os = $('overdueSection');
     os.hidden = overdue.length === 0;
     $('overdueCount').textContent = overdue.length ? '· ' + overdue.length : '';
-    $('overdueList').innerHTML = overdue.map(function (o) {
+    var overdueCardHtml = function (o) {
       var c = o.c, info = o.info;
       var when = info.days === null
         ? 'jamais contacté depuis l’ajout'
@@ -1233,11 +1304,10 @@
       if (o.bdToday) badges += '<span class="badge fine">🎂 anniversaire aujourd’hui !</span> ';
       if (o.isLate) badges += '<span class="badge ' + badgeCls + '">' + esc(badge) + '</span>';
       var acts = '';
-      if (c.phone) acts += '<a class="btn btn-primary" href="tel:' + esc(c.phone.replace(/[^+\d]/g, '')) + '">📞 Appeler</a>';
+      if (c.phone) acts += '<a class="btn btn-primary" data-follow="' + esc(c.id) + '" href="tel:' + esc(c.phone.replace(/[^+\d]/g, '')) + '">📞 Appeler</a>';
       var wa = waDigits(c.phone);
-      var draft = draftMessage(c, o.bdToday);
-      if (wa) acts += '<a class="btn btn-wa" href="https://wa.me/' + esc(wa) + '?text=' + encodeURIComponent(draft) + '" target="_blank" rel="noopener" title="Ouvre WhatsApp avec un message prêt à envoyer (modifiable)">WhatsApp</a>';
-      if (c.phone) acts += '<a class="btn" href="' + esc(smsHref(c.phone, draft)) + '" title="Ouvre un SMS avec un message prêt à envoyer (modifiable)">SMS</a>';
+      if (wa) acts += '<button class="btn btn-wa" data-act="msg" data-channel="wa" data-id="' + esc(c.id) + '" title="Choisir un brouillon puis ouvrir WhatsApp">WhatsApp</button>';
+      if (c.phone) acts += '<button class="btn" data-act="msg" data-channel="sms" data-id="' + esc(c.id) + '" title="Choisir un brouillon puis ouvrir un SMS">SMS</button>';
       if (c.linkedin) acts += '<a class="btn" href="' + esc(c.linkedin) + '" target="_blank" rel="noopener">LinkedIn ↗</a>';
       acts += '<button data-act="done" data-id="' + esc(c.id) + '">✓ Contacté</button>';
       if (o.isLate) acts += '<button class="btn-quiet" data-act="snooze" data-id="' + esc(c.id) + '" title="Retirer de la liste pendant 7 jours">Reporter 7 j</button>';
@@ -1252,7 +1322,15 @@
         (c.notes ? ' · ' + esc(c.notes) : '') + '</div>' +
         hints +
         '<div class="acts">' + acts + '</div></div>';
-    }).join('');
+    };
+    var overdueTop = overdue.slice(0, 3);
+    var overdueRest = overdue.slice(3);
+    $('overdueList').innerHTML =
+      (overdueRest.length ? '<p class="week-hint">Vos 3 priorités de la semaine — le reste attend en dessous :</p>' : '') +
+      overdueTop.map(overdueCardHtml).join('') +
+      (overdueRest.length
+        ? '<details class="more-overdue"><summary>+ ' + overdueRest.length + ' autre(s) contact(s) en retard — afficher</summary>' + overdueRest.map(overdueCardHtml).join('') + '</details>'
+        : '');
 
     $('soonSection').hidden = soon.length === 0;
     $('soonCount').textContent = soon.length ? '· ' + soon.length : '';
@@ -1344,6 +1422,70 @@
     toast(c.name + ' : on en reparle dans une semaine');
   }
 
+  /* ---------- smart message picker ---------- */
+
+  var msgTarget = null;
+  function openMsgDlg(id, channel) {
+    var c = findContact(id);
+    if (!c) return;
+    msgTarget = { c: c, channel: channel, bdToday: nextBirthdayDays(c.bday) === 0 };
+    $('msgTitle').textContent = (channel === 'wa' ? 'WhatsApp pour ' : 'SMS pour ') + c.name;
+    $('msgOptions').innerHTML = draftsFor(c, msgTarget.bdToday).map(function (d) {
+      return '<button type="button" class="draft-option">' + esc(d) + '</button>';
+    }).join('');
+    $('msgDlg').showModal();
+  }
+  $('msgOptions').addEventListener('click', function (e) {
+    var b = e.target.closest('.draft-option');
+    if (!b || !msgTarget) return;
+    var c = msgTarget.c;
+    var text = b.textContent;
+    var href = msgTarget.channel === 'wa'
+      ? 'https://wa.me/' + waDigits(c.phone) + '?text=' + encodeURIComponent(text)
+      : smsHref(c.phone, text);
+    $('msgDlg').close();
+    startFollowup(c.id);
+    var a = document.createElement('a');
+    a.href = href;
+    if (msgTarget.channel === 'wa') { a.target = '_blank'; a.rel = 'noopener'; }
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  });
+  $('cancelMsg').addEventListener('click', function () { $('msgDlg').close(); });
+
+  /* ---------- follow-up after call/message ---------- */
+
+  var pendingFollow = null;
+  var wentAway = false;
+  function startFollowup(id) {
+    pendingFollow = { id: id, ts: Date.now() };
+    wentAway = false;
+  }
+  function maybeAskFollowup() {
+    if (!pendingFollow || !wentAway) return;
+    if (Date.now() - pendingFollow.ts > 4 * 3600 * 1000) { pendingFollow = null; return; }
+    var c = findContact(pendingFollow.id);
+    pendingFollow = null;
+    wentAway = false;
+    if (!c || $('followDlg').open || $('doneDlg').open) return;
+    $('followTitle').textContent = 'Vous avez échangé avec ' + c.name + ' ?';
+    $('followDlg').setAttribute('data-id', c.id);
+    $('followDlg').showModal();
+  }
+  window.addEventListener('blur', function () { if (pendingFollow) wentAway = true; });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { if (pendingFollow) wentAway = true; }
+    else maybeAskFollowup();
+  });
+  window.addEventListener('focus', maybeAskFollowup);
+  $('followYes').addEventListener('click', function () {
+    var id = $('followDlg').getAttribute('data-id');
+    $('followDlg').close();
+    markDone(id);
+  });
+  $('followNo').addEventListener('click', function () { $('followDlg').close(); });
+
   var doneTargetId = null;
   function markDone(id) {
     var c = findContact(id);
@@ -1405,6 +1547,8 @@
       render();
       return;
     }
+    var fl = e.target.closest('a[data-follow]');
+    if (fl) { startFollowup(fl.getAttribute('data-follow')); }
     var el = e.target.closest('[data-act]');
     if (!el) return;
     var act = el.getAttribute('data-act');
@@ -1412,6 +1556,7 @@
     if (act === 'done') markDone(id);
     else if (act === 'edit') openEdit(id);
     else if (act === 'snooze') snoozeContact(id);
+    else if (act === 'msg') openMsgDlg(id, el.getAttribute('data-channel'));
   });
 
   document.addEventListener('change', function (e) {
